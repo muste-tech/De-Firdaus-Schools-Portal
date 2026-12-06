@@ -1,0 +1,37 @@
+@using DeFirdausPortal.Models
+@model List<CbtQuestion>
+
+@{
+    ViewData["Title"] = "Past Questions";
+}
+
+<div class="card">
+    <h2 class="card-title">Past Questions - Revision Period</h2>
+
+    @if (Model?.Count > 0)
+    {
+        @foreach (var q in Model)
+        {
+            <div style="border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 15px; border-radius: 8px;">
+                <p style="margin-bottom: 15px;"><strong>@q.Subject</strong> - @q.Term</p>
+                <p style="margin-bottom: 15px;">@q.QuestionText</p>
+                <div style="margin-bottom: 15px; padding: 10px; background: #f8fafc; border-radius: 8px;">
+                    <p><strong>A:</strong> @q.OptionA</p>
+                    <p><strong>B:</strong> @q.OptionB</p>
+                    <p><strong>C:</strong> @q.OptionC</p>
+                    <p><strong>D:</strong> @q.OptionD</p>
+                </div>
+                <details style="cursor: pointer;">
+                    <summary style="font-weight: 600; color: #0d1b2a;">View Answer</summary>
+                    <p style="margin-top: 10px; padding: 10px; background: #dcfce7; border-radius: 8px;">
+                        <strong>Answer: @q.CorrectAnswer</strong>
+                    </p>
+                </details>
+            </div>
+        }
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No past questions available. Check during revision period.</p>
+    }
+</div>

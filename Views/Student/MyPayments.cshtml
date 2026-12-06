@@ -1,0 +1,47 @@
+@using DeFirdausPortal.Models
+@model List<Payment>
+
+@{
+    ViewData["Title"] = "My Payments";
+}
+
+<div class="card">
+    <h2 class="card-title">My Fee Payments</h2>
+
+    @if (Model?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Receipt No</th>
+                        <th>Type</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Model)
+                    {
+                        <tr>
+                            <td>@payment.ReceiptNo</td>
+                            <td>@payment.PaymentType</td>
+                            <td>₦@payment.TotalAmount.ToString("N0")</td>
+                            <td>₦@payment.AmountPaid.ToString("N0")</td>
+                            <td>₦@payment.Balance.ToString("N0")</td>
+                            <td><span class="badge @(payment.Status == "Paid" ? "badge-success" : "badge-warning")">@payment.Status</span></td>
+                            <td>@payment.PaidOn.ToString("MMM dd, yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center;">No payment records.</p>
+    }
+</div>

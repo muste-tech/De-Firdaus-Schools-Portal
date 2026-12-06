@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — De-Firdaus Schools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true"/>
+</head>
+<body>
+<div class="portal-wrap">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="~/images/logo-placeholder.png" alt="Logo" class="sidebar-logo" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex'"/>
+                <div class="logo-fallback" id="logoFallback">
+                <div class="logo-mark">🎓</div>
+                <div class="logo-text">
+                    <span class="logo-name">De-Firdaus</span>
+                    <span class="logo-sub">Schools</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="nav-section">Overview</div>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Admin"?"active":"")" href="/Admin/Dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+                <div class="nav-section">Management</div>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Admin"&&ViewContext.RouteData.Values["action"]?.ToString()=="Users"?"active":"")" href="/Admin/Users"><span class="nav-icon">👥</span> Users</a>
+                <a class="nav-link" href="/Secretary/Students"><span class="nav-icon">🎒</span> Students</a>
+                <a class="nav-link" href="/Secretary/Salary"><span class="nav-icon">👤</span> Teachers/Salary</a>
+                <a class="nav-link" href="/Admin/Notices"><span class="nav-icon">📢</span> Notices</a>
+                <div class="nav-section">Admissions</div>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Admissions"?"active":"")" href="/Admin/Admissions"><span class="nav-icon">📋</span> Applications</a>
+                <div class="nav-section">Finance</div>
+                <a class="nav-link" href="/Secretary/Payments"><span class="nav-icon">💳</span> Payments</a>
+                <a class="nav-link" href="/Secretary/Expenses"><span class="nav-icon">📊</span> Expenses</a>
+                <a class="nav-link" href="/Secretary/FinancialReport"><span class="nav-icon">💰</span> Financial Report</a>
+                <div class="nav-section">Examinations</div>
+                <a class="nav-link" href="/Admin/ExamSessions"><span class="nav-icon">📝</span> CBT Exams</a>
+                <a class="nav-link" href="/Admin/PendingQuestions"><span class="nav-icon">✅</span> Question Approvals</a>
+                <div class="nav-section">Audit</div>
+                <a class="nav-link" href="/Admin/LoginAudit"><span class="nav-icon">🔐</span> Login Audit</a>
+                <a class="nav-link" href="/Admin/NavigationAudit"><span class="nav-icon">🗺️</span> Nav Audit</a>
+                <a class="nav-link" href="/Admin/Settings"><span class="nav-icon">⚙️</span> Settings</a>
+            }
+            @if (User.IsInRole("Secretary"))
+            {
+                <div class="nav-section">Overview</div>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"?"active":"")" href="/Secretary/Dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+                <div class="nav-section">Students</div>
+                <a class="nav-link" href="/Secretary/Students"><span class="nav-icon">🎒</span> Students</a>
+                <a class="nav-link" href="/Secretary/Admissions"><span class="nav-icon">📋</span> Admissions</a>
+                <a class="nav-link" href="/Secretary/Notices"><span class="nav-icon">📢</span> Notices</a>
+                <div class="nav-section">Finance</div>
+                <a class="nav-link" href="/Secretary/Payments"><span class="nav-icon">💳</span> Payments</a>
+                <a class="nav-link" href="/Secretary/RecordPayment"><span class="nav-icon">➕</span> Record Payment</a>
+                <a class="nav-link" href="/Secretary/Salary"><span class="nav-icon">💰</span> Salary</a>
+                <a class="nav-link" href="/Secretary/Expenses"><span class="nav-icon">📊</span> Expenses</a>
+                <a class="nav-link" href="/Secretary/FinancialReport"><span class="nav-icon">📈</span> Report</a>
+                <div class="nav-section">Reports</div>
+                <a class="nav-link" href="/Secretary/AttendanceReport"><span class="nav-icon">📅</span> Attendance</a>
+            }
+            @if (User.IsInRole("Teacher"))
+            {
+                <div class="nav-section">Overview</div>
+                <a class="nav-link" href="/Teacher/Dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+                <div class="nav-section">Class</div>
+                <a class="nav-link" href="/Teacher/MarkAttendance"><span class="nav-icon">📅</span> Mark Attendance</a>
+                <a class="nav-link" href="/Teacher/Results"><span class="nav-icon">📊</span> Enter Results</a>
+            }
+            @if (User.IsInRole("Student"))
+            {
+                <div class="nav-section">My Portal</div>
+                <a class="nav-link" href="/Student/Dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+                <a class="nav-link" href="/Student/MyResults"><span class="nav-icon">📊</span> My Results</a>
+                <a class="nav-link" href="/Student/MyAttendance"><span class="nav-icon">📅</span> Attendance</a>
+                <a class="nav-link" href="/Student/MyPayments"><span class="nav-icon">💳</span> My Payments</a>
+            }
+            @if (User.IsInRole("Proprietor"))
+            {
+                <div class="nav-section">Overview</div>
+                <a class="nav-link" href="/Proprietor/Dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+                <div class="nav-section">Reports</div>
+                <a class="nav-link" href="/Proprietor/Students"><span class="nav-icon">🎒</span> Students</a>
+                <a class="nav-link" href="/Proprietor/Teachers"><span class="nav-icon">👤</span> Teachers</a>
+                <a class="nav-link" href="/Proprietor/FinancialReport"><span class="nav-icon">💰</span> Finance</a>
+                <a class="nav-link" href="/Proprietor/Admissions"><span class="nav-icon">📋</span> Admissions</a>
+                <a class="nav-link" href="/Proprietor/AttendanceReport"><span class="nav-icon">📅</span> Attendance</a>
+                <a class="nav-link" href="/Proprietor/LoginAudit"><span class="nav-icon">🔐</span> Login Audit</a>
+            }
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">@(User.Identity?.Name?.Substring(0,1).ToUpper() ?? "U")</div>
+                <div class="user-meta">
+                    <span class="user-name">@User.Identity?.Name</span>
+                    <span class="user-role">
+                        @if(User.IsInRole("Admin"))         { <text>Administrator</text> }
+                        else if(User.IsInRole("Proprietor")){ <text>Proprietor</text> }
+                        else if(User.IsInRole("Secretary")) { <text>Secretary</text> }
+                        else if(User.IsInRole("Teacher"))   { <text>Teacher</text> }
+                        else                                { <text>Student</text> }
+                    </span>
+                </div>
+            </div>
+            <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="logout-btn" title="Logout">⏻</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+            <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+            <h1 class="page-title">@ViewData["Title"]</h1>
+            <div class="topbar-right">
+                @if (TempData["Success"] != null) { <div class="alert alert-success">✓ @TempData["Success"]</div> }
+                @if (TempData["Error"] != null)   { <div class="alert alert-error">✗ @TempData["Error"]</div> }
+                @if (TempData["Info"] != null)    { <div class="alert alert-info">ℹ @TempData["Info"]</div> }
+            </div>
+        </div>
+        <div class="content-area">
+            @RenderBody()
+        </div>
+    </main>
+</div>
+
+<footer style="background: linear-gradient(135deg, #722f37, #5a2630); color: white; padding: 20px; text-align: center; margin-top: 40px; font-size: 0.9rem; border-top: 3px solid #d4a574;">
+    <p>&copy; 2025 De-Firdaus Schools. All rights reserved.</p>
+    <p style="font-size: 0.85rem; opacity: 0.85; margin-top: 8px;">School Portal built by <strong>muste-tech 2023/2024 set</strong></p>
+</footer>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

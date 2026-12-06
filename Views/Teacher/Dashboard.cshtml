@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Teacher Dashboard";
+}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Assigned Class</div>
+        <div class="stat-value">@(ViewBag.AssignedClass ?? "None")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">@ViewBag.TotalStudents</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Attendance Today</div>
+        <div class="stat-value">@(ViewBag.AlreadyMarked ? "✓ Marked" : "Pending")</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Quick Actions</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <a href="/Teacher/MarkAttendance" class="btn btn-primary">Mark Attendance</a>
+        <a href="/Teacher/AttendanceHistory" class="btn btn-primary">View History</a>
+        <a href="/Teacher/Results" class="btn btn-primary">Enter Results</a>
+    </div>
+</div>

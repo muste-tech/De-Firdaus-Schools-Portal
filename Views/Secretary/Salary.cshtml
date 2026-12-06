@@ -1,0 +1,46 @@
+@using DeFirdausPortal.Models
+@model List<Salary>
+
+@{
+    ViewData["Title"] = "Salary Management";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Staff Salary</h2>
+        <a href="/Secretary/RecordSalary" class="btn btn-gold">+ Record Salary</a>
+    </div>
+
+    @if (Model?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Staff</th>
+                        <th>Month</th>
+                        <th>Basic</th>
+                        <th>Allowances</th>
+                        <th>Deductions</th>
+                        <th>Net Salary</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var salary in Model)
+                    {
+                        <tr>
+                            <td>@salary.Teacher?.FirstName @salary.Teacher?.LastName</td>
+                            <td>@salary.Month</td>
+                            <td>₦@salary.BasicSalary.ToString("N0")</td>
+                            <td>₦@salary.Allowances.ToString("N0")</td>
+                            <td>₦@salary.Deductions.ToString("N0")</td>
+                            <td><strong>₦@salary.NetSalary.ToString("N0")</strong></td>
+                            <td><span class="badge @(salary.PaymentStatus == "Paid" ? "badge-success" : "badge-warning")">@salary.PaymentStatus</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

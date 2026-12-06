@@ -1,0 +1,53 @@
+@using DeFirdausPortal.Models
+@model List<Student>
+
+@{
+    ViewData["Title"] = "Mark Attendance";
+}
+
+<div class="card" style="max-width: 900px;">
+    <h2 class="card-title">Mark Attendance - @ViewBag.Teacher?.AssignedClass (@ViewBag.TodayDate.ToString("MMM dd, yyyy"))</h2>
+    
+    <form method="post" asp-action="SubmitAttendance">
+        @Html.AntiForgeryToken()
+        
+        <div style="margin-bottom: 20px;">
+            <label>Term</label>
+            <select name="term" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                @foreach (var term in ViewBag.Terms)
+                {
+                    <option value="@term">@term</option>
+                }
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Late</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var student in Model)
+                    {
+                        <tr>
+                            <td>@student.FirstName @student.LastName</td>
+                            <td><input type="hidden" name="studentIds" value="@student.Id" /><input type="radio" name="statuses" value="Present" /></td>
+                            <td><input type="radio" name="statuses" value="Absent" /></td>
+                            <td><input type="radio" name="statuses" value="Late" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button type="submit" class="btn btn-gold">Submit Attendance</button>
+            <a href="/Teacher/Dashboard" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>

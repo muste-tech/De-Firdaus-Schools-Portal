@@ -1,0 +1,57 @@
+@using System.Diagnostics
+
+@{
+    ViewData["Title"] = "Error";
+    var requestId = Context.TraceIdentifier ?? "Unknown";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        :root { --wine: #722f37; --cream: #fff9f5; --white: #ffffff; --text: #3d2f2f; --danger: #ef4444; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { font-family: 'DM Sans', sans-serif; background: var(--cream); height: 100%; }
+        .error-container { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        .error-box { background: var(--white); border-radius: 12px; padding: 60px 40px; max-width: 600px; box-shadow: 0 4px 20px rgba(114,47,55,0.1); text-align: center; }
+        .error-icon { font-size: 80px; margin-bottom: 20px; }
+        h1 { font-family: 'Playfair Display', serif; font-size: 3rem; color: var(--danger); margin-bottom: 15px; }
+        .error-message { font-size: 1.1rem; color: var(--text); line-height: 1.6; margin-bottom: 30px; }
+        .error-details { background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; margin-bottom: 30px; font-family: monospace; font-size: 0.85rem; word-break: break-all; }
+        .btn { display: inline-block; padding: 12px 30px; background: var(--wine); color: var(--white); text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.2s; margin: 10px; border: none; cursor: pointer; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .btn-secondary { background: #8a8a8a; }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <div class="error-box">
+            <div class="error-icon">⚠️</div>
+            <h1>Oops!</h1>
+            <p class="error-message">
+                Something went wrong while processing your request.
+            </p>
+            
+            @if (!string.IsNullOrEmpty(requestId))
+            {
+                <div class="error-details">
+                    <p><strong>Error ID:</strong> @requestId</p>
+                </div>
+            }
+
+            <div>
+                <a href="/" class="btn">← Back to Home</a>
+                <a href="javascript:history.back()" class="btn btn-secondary">Go Back</a>
+            </div>
+
+            <p style="margin-top: 30px; color: #8a9bb0; font-size: 0.9rem;">
+                If the problem persists, please contact the system administrator.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

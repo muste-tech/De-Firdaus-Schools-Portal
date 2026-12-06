@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "My Results";
+}
+
+<div class="card">
+    <h2 class="card-title">My Results</h2>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <select onchange="window.location='?term=' + this.value" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <option value="">All Terms</option>
+            @foreach (var term in ViewBag.Terms)
+            {
+                <option value="@term">@term</option>
+            }
+        </select>
+    </div>
+
+    @if (ViewData.Model != null && (ViewData.Model as IEnumerable<object>)?.Any() == true)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>CA1</th>
+                        <th>CA2</th>
+                        <th>Exam</th>
+                        <th>Total</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (ViewData.Model != null)
+                    {
+                        @foreach (dynamic result in ViewData.Model)
+                        {
+                            <tr>
+                                <td>@result.Subject</td>
+                                <td>@result.CA1</td>
+                                <td>@result.CA2</td>
+                                <td>@result.Exam</td>
+                                <td>@result.Total</td>
+                                <td><span class="badge badge-blue">@result.Grade</span></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results yet.</p>
+    }
+</div>

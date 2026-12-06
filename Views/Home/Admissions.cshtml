@@ -1,0 +1,190 @@
+@using DeFirdausPortal.Models
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    ViewData["Title"] = "Admissions — De-Firdaus Schools";
+    var school = Config.GetSection("SchoolSettings");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        :root { --wine: #722f37; --wine-dark: #5a2630; --accent: #d4a574; --cream: #fff9f5; --white: #ffffff; --text: #3d2f2f; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); }
+        .header { background: linear-gradient(135deg, var(--wine), var(--wine-dark)); color: var(--white); padding: 50px 40px; text-align: center; }
+        .header h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; margin-bottom: 10px; }
+        .nav { background: var(--wine); padding: 16px 40px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .nav a { color: var(--white); text-decoration: none; font-weight: 500; }
+        .nav a:hover { color: var(--accent); }
+        .container { max-width: 820px; margin: 0 auto; padding: 50px 24px; }
+        h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--wine); margin-bottom: 8px; }
+        p.lead { color: #6b5b5b; margin-bottom: 26px; }
+        .card { background: var(--white); border-radius: 12px; padding: 32px; box-shadow: 0 4px 20px rgba(114,47,55,0.12); border-left: 4px solid var(--accent); }
+        .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+        .field { margin-bottom: 18px; }
+        .field label { display: block; font-weight: 500; margin-bottom: 7px; }
+        .field input, .field select, .field textarea { width: 100%; padding: 11px; border: 1px solid #e8e0d8; border-radius: 8px; font-family: inherit; font-size: 15px; background: #fff; }
+        .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,165,116,0.15); }
+        .btn { display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, var(--wine), #9d4a54); color: var(--white); border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; font-size: 15px; }
+        .btn:hover { box-shadow: 0 8px 24px rgba(114,47,55,0.3); }
+        .alert { padding: 14px 18px; border-radius: 8px; margin-bottom: 22px; font-weight: 500; }
+        .alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .alert-danger { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .muted { color: #8a7a7a; font-size: 13px; margin-top: 6px; }
+        .footer { background: var(--wine); color: var(--white); padding: 30px; text-align: center; margin-top: 50px; }
+        .footer small { display: block; opacity: .8; margin-top: 10px; }
+        @@media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>@school["SchoolName"]</h1>
+        <p>@school["Motto"]</p>
+    </div>
+    <div class="nav">
+        <a href="/">Home</a>
+        <a href="/Home/Admissions">Admissions</a>
+    </div>
+
+    <div class="container">
+        <h2>Online Admission Application</h2>
+        <p class="lead">
+            Complete the form below. An application number will be shown after submission — keep it for reference.
+            Admission form fee: ₦@(school["AdmissionFormFee"]).
+        </p>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <div class="card">
+            <form method="post" asp-controller="Home" asp-action="SubmitApplication" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div class="field">
+                    <label>Class Applying For</label>
+                    <select name="ClassApplying" required>
+                        <option value="">Select class</option>
+                        @foreach (var cls in SchoolClasses.All)
+                        {
+                            <option value="@cls">@cls</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>First Name</label>
+                        <input type="text" name="FirstName" required />
+                    </div>
+                    <div class="field">
+                        <label>Last Name</label>
+                        <input type="text" name="LastName" required />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>Middle Name</label>
+                        <input type="text" name="MiddleName" />
+                    </div>
+                    <div class="field">
+                        <label>Gender</label>
+                        <select name="Gender" required>
+                            <option value="">Select</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>Date of Birth</label>
+                        <input type="date" name="DateOfBirth" required />
+                    </div>
+                    <div class="field">
+                        <label>Religion</label>
+                        <input type="text" name="Religion" />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>Parent / Guardian Name</label>
+                        <input type="text" name="ParentName" required />
+                    </div>
+                    <div class="field">
+                        <label>Parent Phone</label>
+                        <input type="tel" name="ParentPhone" required />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>Parent Email</label>
+                        <input type="email" name="ParentEmail" required />
+                    </div>
+                    <div class="field">
+                        <label>Previous School</label>
+                        <input type="text" name="PreviousSchool" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Home Address</label>
+                    <textarea name="Address" rows="2" required></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label>Payment Method</label>
+                        <select name="PaymentMethod" required>
+                            <option value="BankTransfer">Bank Transfer</option>
+                            <option value="Paystack">Paystack</option>
+                            <option value="Flutterwave">Flutterwave</option>
+                            <option value="Opay">Opay</option>
+                        </select>
+                        <p class="muted">
+                            Bank: @school["BankName"] &nbsp;|&nbsp; Account: @school["AccountNumber"] (@school["AccountName"])
+                        </p>
+                    </div>
+                    <div class="field">
+                        <label>Transaction Reference</label>
+                        <input type="text" name="TransactionRef" placeholder="If you have already paid" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Proof of Payment (optional)</label>
+                    <input type="file" name="proofFile" accept="image/*,application/pdf" />
+                    <p class="muted">Upload a photo or PDF of your payment receipt.</p>
+                </div>
+
+                <div class="field">
+                    <label>Additional Information</label>
+                    <textarea name="Remarks" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="footer">
+        <strong>@school["SchoolName"]</strong>
+        <div>@school["Address"] &nbsp;·&nbsp; @school["Phone1"] &nbsp;·&nbsp; @school["Email"]</div>
+        <small>@school["DeveloperCredit"]</small>
+    </div>
+</body>
+</html>

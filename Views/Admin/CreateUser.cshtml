@@ -1,0 +1,58 @@
+@using DeFirdausPortal.Models
+@{
+    ViewData["Title"] = "Create User";
+}
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-header">
+        <h2 class="card-title">Create New User</h2>
+        <a href="/Admin/Users" class="btn btn-outline">← Back to Users</a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" style="margin-bottom: 15px;">@TempData["Error"]</div>
+    }
+
+    <form method="post" asp-action="CreateUser">
+        @Html.AntiForgeryToken()
+
+        <div style="margin-bottom: 15px;">
+            <label>Full Name</label>
+            <input type="text" name="fullName" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Email</label>
+            <input type="email" name="email" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Phone (optional)</label>
+            <input type="text" name="phone" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Password</label>
+            <input type="password" name="password" required minlength="6"
+                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            <small style="color: #64748b;">At least 6 characters, including a digit and an uppercase letter.</small>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Role</label>
+            <select name="role" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <option value="">Select Role</option>
+                <option value="@Roles.Admin">Admin</option>
+                <option value="@Roles.Secretary">Secretary</option>
+                <option value="@Roles.Teacher">Teacher</option>
+            </select>
+            <small style="color: #64748b;">Student accounts are created through student enrollment.</small>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-gold">Create User</button>
+            <a href="/Admin/Users" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>

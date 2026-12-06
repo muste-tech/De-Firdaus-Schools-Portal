@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Financial Report";
+}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value gold">₦@ViewBag.TotalIncome.ToString("N0")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Expenses</div>
+        <div class="stat-value">₦@ViewBag.TotalExpenses.ToString("N0")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Salaries</div>
+        <div class="stat-value">₦@ViewBag.TotalSalaries.ToString("N0")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value success">₦@(ViewBag.TotalIncome - ViewBag.TotalExpenses - ViewBag.TotalSalaries).ToString("N0")</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Summary</h2>
+    <p style="padding: 20px;">Financial report generated for all transactions.</p>
+</div>

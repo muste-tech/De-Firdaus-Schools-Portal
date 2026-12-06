@@ -1,0 +1,15 @@
+# Normalise line endings in the repository so Linux/Docker builds are unaffected by Windows checkouts.
+* text=auto eol=lf
+
+# Binary assets
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ico binary
+*.pfx binary
+*.p12 binary
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

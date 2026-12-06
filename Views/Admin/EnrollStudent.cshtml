@@ -1,0 +1,95 @@
+@{
+    ViewData["Title"] = "Enroll Student";
+}
+
+<div class="card" style="max-width: 700px;">
+    <h2 class="card-title">Enroll New Student</h2>
+    
+    @if (TempData["Error"] != null)
+    {
+        <div style="background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+            ❌ @TempData["Error"]
+        </div>
+    }
+    
+    @if (TempData["Success"] != null)
+    {
+        <div style="background: #dcfce7; color: #166534; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+            ✓ @TempData["Success"]
+        </div>
+    }
+    
+    <form method="post" asp-action="EnrollStudent">
+        @Html.AntiForgeryToken()
+        
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div>
+                <label>First Name *</label>
+                <input type="text" name="firstName" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div>
+                <label>Last Name *</label>
+                <input type="text" name="lastName" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div>
+                <label>Middle Name</label>
+                <input type="text" name="middleName" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div>
+                <label>Gender</label>
+                <select name="gender" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+            <div>
+                <label>Date of Birth *</label>
+                <input type="date" name="dateOfBirth" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div>
+                <label>Class *</label>
+                <select name="className" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <option value="">Select Class</option>
+                    <option value="Nursery 1">Nursery 1</option>
+                    <option value="Nursery 2">Nursery 2</option>
+                    <option value="Primary 1">Primary 1</option>
+                    <option value="Primary 2">Primary 2</option>
+                    <option value="Primary 3">Primary 3</option>
+                    <option value="Primary 4">Primary 4</option>
+                    <option value="Primary 5">Primary 5</option>
+                    <option value="Primary 6">Primary 6</option>
+                    <option value="JSS 1">JSS 1</option>
+                    <option value="JSS 2">JSS 2</option>
+                    <option value="JSS 3">JSS 3</option>
+                    <option value="SS 1">SS 1</option>
+                    <option value="SS 2">SS 2</option>
+                    <option value="SS 3">SS 3</option>
+                </select>
+            </div>
+            <div>
+                <label>Phone</label>
+                <input type="tel" name="phone" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div>
+                <label>Religion</label>
+                <input type="text" name="religion" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label>Parent/Guardian Name *</label>
+            <input type="text" name="parentName" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label>Parent Phone *</label>
+            <input type="tel" name="parentPhone" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-gold">✓ Enroll Student</button>
+            <a href="/Admin/StudentsList" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>

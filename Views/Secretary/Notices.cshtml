@@ -1,0 +1,30 @@
+@using DeFirdausPortal.Models
+@model List<Notice>
+@{
+    ViewData["Title"] = "Notices";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">School Notices</h2>
+    </div>
+
+    @if (Model?.Count > 0)
+    {
+        @foreach (var n in Model)
+        {
+            <div class="notice-item" style="border-left: 4px solid #d4a574; padding: 14px 18px; margin-bottom: 14px; background: #fffdfa; border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                    <strong>@n.Title</strong>
+                    <small style="color: #94a3b8;">@n.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</small>
+                </div>
+                <p style="margin-top: 8px; white-space: pre-line;">@n.Content</p>
+                <small style="color: #94a3b8;">Target: @n.Target &nbsp;·&nbsp; Posted by @n.CreatedBy</small>
+            </div>
+        }
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center;">No notices at the moment.</p>
+    }
+</div>

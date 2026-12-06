@@ -1,0 +1,79 @@
+@using DeFirdausPortal.Models
+@{
+    ViewData["Title"] = "Record Salary";
+}
+
+<div class="card" style="max-width: 700px;">
+    <div class="card-header">
+        <h2 class="card-title">Record Staff Salary</h2>
+        <a href="/Secretary/Salary" class="btn btn-outline">← Back to Salary</a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" style="margin-bottom: 15px;">@TempData["Error"]</div>
+    }
+
+    @if (ViewBag.Teachers == null || ((List<Teacher>)ViewBag.Teachers).Count == 0)
+    {
+        <p style="padding: 10px 0; color: #64748b;">
+            No active staff found. Create a teacher account under <a href="/Admin/CreateUser">Users</a> first.
+        </p>
+    }
+    else
+    {
+        <form method="post" asp-action="RecordSalary">
+            @Html.AntiForgeryToken()
+
+            <div style="margin-bottom: 15px;">
+                <label>Staff Member</label>
+                <select name="teacherId" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <option value="">Select Staff</option>
+                    @foreach (var t in (List<Teacher>)ViewBag.Teachers)
+                    {
+                        <option value="@t.Id">@t.FirstName @t.LastName (@t.StaffNo)</option>
+                    }
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label>Basic Salary</label>
+                    <input type="number" step="0.01" min="0" name="basicSalary" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+                </div>
+                <div>
+                    <label>Allowances</label>
+                    <input type="number" step="0.01" min="0" name="allowances" value="0" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+                </div>
+                <div>
+                    <label>Deductions</label>
+                    <input type="number" step="0.01" min="0" name="deductions" value="0" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label>Month</label>
+                    <input type="month" name="month" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+                </div>
+                <div>
+                    <label>Status</label>
+                    <select name="paymentStatus" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <option value="Paid">Paid</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label>Remarks (optional)</label>
+                <textarea name="remarks" rows="2" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-gold">Record Salary</button>
+                <a href="/Secretary/Salary" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    }
+</div>

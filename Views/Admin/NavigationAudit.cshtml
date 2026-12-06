@@ -1,0 +1,41 @@
+@using DeFirdausPortal.Models
+@model List<NavigationAudit>
+
+@{
+    ViewData["Title"] = "Navigation Audit";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Page Visit Log</h2>
+    </div>
+
+    @if (Model?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Page</th>
+                        <th>Action</th>
+                        <th>IP Address</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td>@log.UserName</td>
+                            <td>@log.Controller/@log.Action</td>
+                            <td>@log.Url</td>
+                            <td>@log.IpAddress</td>
+                            <td>@log.Timestamp.ToString("MMM dd, HH:mm:ss")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

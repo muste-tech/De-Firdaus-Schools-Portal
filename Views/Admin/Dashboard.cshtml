@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">@ViewBag.TotalStudents</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Teachers</div>
+        <div class="stat-value">@ViewBag.TotalTeachers</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value gold">₦@ViewBag.TotalPayments.ToString("N0")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Expenses</div>
+        <div class="stat-value">₦@ViewBag.TotalExpenses.ToString("N0")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Pending Admissions</div>
+        <div class="stat-value warning">@ViewBag.PendingAdmissions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Active Notices</div>
+        <div class="stat-value success">@ViewBag.ActiveNotices</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Quick Actions</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <a href="/Admin/EnrollStudent" class="btn btn-gold">+ Enroll Student</a>
+        <a href="/Admin/StudentsList" class="btn btn-primary">View Students</a>
+        <a href="/Admin/Users" class="btn btn-primary">Manage Users</a>
+        <a href="/Admin/Notices" class="btn btn-primary">Post Notice</a>
+        <a href="/Admin/Admissions" class="btn btn-primary">Review Apps</a>
+        <a href="/Admin/Settings" class="btn btn-primary">Settings</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Recent Login Activity</h2>
+        <a href="/Admin/LoginAudit" class="btn btn-sm">View All</a>
+    </div>
+    @if (ViewBag.RecentLogins?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Role</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in ViewBag.RecentLogins)
+                    {
+                        <tr>
+                            <td>@log.FullName</td>
+                            <td><span class="badge @(log.Action == "Login" ? "badge-success" : log.Action == "Logout" ? "badge-info" : "badge-danger")">@log.Action</span></td>
+                            <td>@log.Role</td>
+                            <td>@log.Timestamp.ToString("MMM dd, HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

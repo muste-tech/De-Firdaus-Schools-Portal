@@ -1,0 +1,87 @@
+@using DeFirdausPortal.Models
+@model List<AttendanceRecord>
+@{
+    ViewData["Title"] = "Attendance Report";
+    var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
+    var terms   = ViewBag.Terms as string[] ?? Terms.All;
+    var byClass = Model?.GroupBy(a => a.ClassName)
+                        .Select(g => new { Class = g.Key, Total = g.Count(), Present = g.Count(x => x.Status == "Present") })
+                        .OrderBy(g => g.Class).ToList();
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Attendance Report</h2>
+    </div>
+
+    <form method="get" style="display: flex; gap: 12px; flex-wrap: wrap; padding: 0 0 20px 0; align-items: end;">
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
+            <select name="className" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <option value="">All classes</option>
+                @foreach (var c in classes)
+                {
+                    <option value="@c" selected="@(ViewBag.SelectedClass == c)">@c</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Term</label>
+            <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <option value="">All terms</option>
+                @foreach (var t in terms)
+                {
+                    <option value="@t" selected="@(ViewBag.SelectedTerm == t)">@t</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-gold" style="padding: 9px 20px;">Filter</button>
+    </form>
+
+    @if (byClass != null && byClass.Count > 0)
+    {
+        <div class="table-wrap" style="margin-bottom: 24px;">
+            <table>
+                <thead>
+                    <tr><th>Class</th><th>Records</th><th>Present</th><th>Rate</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in byClass)
+                    {
+                        var rate = row.Total == 0 ? 0 : (row.Present * 100.0 / row.Total);
+                        <tr>
+                            <td>@row.Class</td>
+                            <td>@row.Total</td>
+                            <td>@row.Present</td>
+                            <td>@rate.ToString("N1")%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th><th>Marked By</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model!.Take(200))
+                    {
+                        <tr>
+                            <td>@a.Date.ToString("MMM dd, yyyy")</td>
+                            <td>@a.Student?.FirstName @a.Student?.LastName</td>
+                            <td>@a.ClassName</td>
+                            <td><span class="badge @(a.Status == "Present" ? "badge-success" : a.Status == "Late" ? "badge-warning" : "badge-danger")">@a.Status</span></td>
+                            <td>@a.MarkedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center;">No attendance records found.</p>
+    }
+</div>

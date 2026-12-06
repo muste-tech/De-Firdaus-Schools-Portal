@@ -1,0 +1,21 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Runtime uploads (user-submitted proofs, photos). Keep the folder, ignore its contents.
+wwwroot/uploads/
+
+# Local secrets - never commit real credentials
+appsettings.Development.json
+appsettings.*.local.json
+.env
+*.pfx
+*.p12
+
+# OS noise
+Thumbs.db
+.DS_Store

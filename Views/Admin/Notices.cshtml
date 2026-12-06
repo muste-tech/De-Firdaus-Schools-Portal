@@ -1,0 +1,82 @@
+@using DeFirdausPortal.Models
+@model List<Notice>
+
+@{
+    ViewData["Title"] = "Notices";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">School Notices</h2>
+        <a href="#noticeModal" class="btn btn-gold" onclick="document.getElementById('noticeModal').style.display='block'">+ Post Notice</a>
+    </div>
+
+    @if (Model?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Target</th>
+                        <th>Posted By</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var notice in Model)
+                    {
+                        <tr>
+                            <td>@notice.Title</td>
+                            <td>@notice.Target</td>
+                            <td>@notice.CreatedBy</td>
+                            <td><span class="badge @(notice.IsActive ? "badge-success" : "badge-danger")">@(notice.IsActive ? "Active" : "Expired")</span></td>
+                            <td>
+                                <form method="post" asp-action="DeleteNotice" style="display: inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@notice.Id" />
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this notice?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div id="noticeModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <h3>Post Notice</h3>
+        <form method="post" asp-action="CreateNotice">
+            @Html.AntiForgeryToken()
+            <div style="margin-bottom: 15px;">
+                <label>Title</label>
+                <input type="text" name="title" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label>Content</label>
+                <textarea name="content" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; min-height: 120px;"></textarea>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label>Target Audience</label>
+                <select name="target" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <option value="All">All</option>
+                    <option value="Students">Students</option>
+                    <option value="Teachers">Teachers</option>
+                    <option value="Parents">Parents</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label>Expires At (Optional)</label>
+                <input type="date" name="expiresAt" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-gold">Post</button>
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('noticeModal').style.display='none'">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>

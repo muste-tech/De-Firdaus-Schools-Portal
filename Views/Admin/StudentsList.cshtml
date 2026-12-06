@@ -1,0 +1,60 @@
+@using DeFirdausPortal.Models
+@model List<Student>
+
+@{
+    ViewData["Title"] = "Students";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">All Students</h2>
+        <a href="/Admin/EnrollStudent" class="btn btn-gold">+ Enroll Student</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div style="background: #dcfce7; color: #166534; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+            ✓ @TempData["Success"]
+        </div>
+    }
+
+    @if (Model?.Count > 0)
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Admission No</th>
+                        <th>Name</th>
+                        <th>Class</th>
+                        <th>Gender</th>
+                        <th>Parent</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Enrolled</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var student in Model)
+                    {
+                        <tr>
+                            <td><strong>@student.AdmissionNo</strong></td>
+                            <td>@student.FirstName @student.LastName</td>
+                            <td>@student.ClassName</td>
+                            <td>@student.Gender</td>
+                            <td>@student.ParentName</td>
+                            <td>@student.PhoneNumber</td>
+                            <td><span class="badge @(student.IsActive ? "badge-success" : "badge-danger")">@(student.IsActive ? "Active" : "Inactive")</span></td>
+                            <td>@student.EnrolledAt.ToString("MMM dd, yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p style="margin-top: 15px; color: #8a9bb0; font-size: 0.9rem;">Total: <strong>@Model.Count</strong> students</p>
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No students enrolled yet.</p>
+    }
+</div>

@@ -1,0 +1,84 @@
+@using DeFirdausPortal.Models
+@model Student
+
+@{
+    ViewData["Title"] = "Student Dashboard";
+    var pendingPayments = 0;
+    var presentDays = 0;
+    if (ViewBag.Payments != null)
+    {
+        foreach (var p in ViewBag.Payments)
+        {
+            if (p.Status == "Pending") pendingPayments++;
+        }
+    }
+    if (ViewBag.Attendances != null)
+    {
+        foreach (var a in ViewBag.Attendances)
+        {
+            if (a.Status == "Present") presentDays++;
+        }
+    }
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Welcome, @Model?.FirstName!</h2>
+    </div>
+    
+    <div style="padding: 20px;">
+        <p><strong>Admission No:</strong> @Model?.AdmissionNo</p>
+        <p><strong>Class:</strong> @Model?.ClassName</p>
+        <p><strong>Parent:</strong> @Model?.ParentName</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Payments Pending</div>
+        <div class="stat-value">@pendingPayments</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Attendance This Term</div>
+        <div class="stat-value">@presentDays</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Subjects</div>
+        <div class="stat-value">6</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Quick Links</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <a href="/Student/MyResults" class="btn btn-primary">My Results</a>
+        <a href="/Student/MyAttendance" class="btn btn-primary">Attendance</a>
+        <a href="/Student/MyPayments" class="btn btn-primary">Fees</a>
+        <a href="/Student/PastQuestions" class="btn btn-primary">Past Questions</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Recent Notices</h2>
+    </div>
+    @if (ViewBag.Notices != null)
+    {
+        var noticeCount = 0;
+        foreach (var notice in ViewBag.Notices)
+        {
+            if (noticeCount >= 3) break;
+            <div style="padding: 15px; border-bottom: 1px solid #e2e8f0;">
+                <p><strong>@notice.Title</strong></p>
+                <p style="color: #8a9bb0; font-size: 0.9rem;">@notice.CreatedAt.ToString("MMM dd, yyyy")</p>
+            </div>
+            noticeCount++;
+        }
+    }
+</div>
+
+<div style="padding: 20px; text-align: center; font-size: 0.75rem; color: #8a9bb0; border-top: 1px solid #e2e8f0; margin-top: 40px;">
+    <p>De-Firdaus Schools Portal | Built by Muste-Tech 2023/2024</p>
+</div>

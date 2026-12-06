@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "De-Firdaus Schools";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        :root { --wine: #722f37; --wine-dark: #5a2630; --accent: #d4a574; --cream: #fff9f5; --white: #ffffff; --text: #3d2f2f; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { font-family: 'DM Sans', sans-serif; background: var(--cream); }
+        .header { background: linear-gradient(135deg, var(--wine), var(--wine-dark)); color: var(--white); padding: 60px 40px; text-align: center; }
+        .header h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { font-size: 1rem; opacity: 0.95; }
+        .nav { background: var(--wine); padding: 16px 40px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .nav a { color: var(--white); text-decoration: none; font-weight: 500; transition: color 0.2s; }
+        .nav a:hover { color: var(--accent); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 60px 40px; }
+        .section { margin-bottom: 60px; }
+        .section h2 { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--wine); margin-bottom: 30px; text-align: center; }
+        .card { background: var(--white); border-radius: 10px; padding: 30px; box-shadow: 0 2px 12px rgba(114,47,55,0.1); border-left: 4px solid var(--accent); }
+        .btn { display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, var(--wine), #9d4a54); color: var(--white); border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.2s; margin-top: 20px; border: none; cursor: pointer; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(114,47,55,0.3); }
+        .btn-secondary { background: var(--accent); color: var(--text); }
+        .btn-secondary:hover { background: #e2b88e; }
+        .footer { background: var(--wine); color: var(--white); padding: 40px; text-align: center; margin-top: 60px; border-top: 3px solid var(--accent); }
+        .footer small { opacity: 0.8; display: block; margin-top: 15px; font-size: 0.85rem; }
+        .features ul { list-style: none; line-height: 2.2; }
+        .features li:before { content: "✓ "; color: var(--accent); font-weight: bold; margin-right: 8px; }
+        .login-form { max-width: 500px; margin: 40px auto; background: var(--white); padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(114,47,55,0.15); }
+        .login-form h3 { color: var(--wine); margin-bottom: 30px; text-align: center; font-family: 'Playfair Display', serif; font-size: 1.8rem; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; color: var(--text); font-weight: 500; margin-bottom: 8px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; font-family: inherit; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,165,116,0.1); }
+        .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+        .role-grid label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; transition: all 0.2s; }
+        .role-grid label:hover { background: var(--cream); border-color: var(--accent); }
+        .role-grid input[type="radio"]:checked + label { background: var(--cream); border-color: var(--wine); }
+        @@media (max-width: 768px) { .header h1 { font-size: 1.8rem; } .container { padding: 30px 20px; } .role-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="margin-bottom: 20px;">
+            <img src="/images/logo.jpg" alt="De-Firdaus Schools Logo" style="max-width: 100px; height: auto; border-radius: 8px;">
+        </div>
+        <h1>De-Firdaus Schools</h1>
+        <p style="font-size: 1.2rem; margin-top: 15px;">Diligence • Discipline • Determination</p>
+        <p style="margin-top: 20px; opacity: 0.9;">Est. 2009 | Apata, Ibadan</p>
+    </div>
+
+    <div class="nav">
+        <a href="#about">About</a>
+        <a href="#admissions">Admissions</a>
+        <a href="#why-us">Why De-Firdaus</a>
+        <a href="#contact">Contact</a>
+        <a href="#login">Portal</a>
+    </div>
+
+    <div class="container">
+        <div class="section" id="about">
+            <h2>Welcome to De-Firdaus Schools</h2>
+            <div class="card">
+                <p style="line-height: 1.8; color: #555; margin-bottom: 15px;">
+                    De-Firdaus Schools is a leading educational institution committed to providing quality education that combines moral, social, and intellectual development with Islamic principles and values. Since our establishment in 2009, we have been dedicated to nurturing young minds to become responsible citizens of our nation and the world.
+                </p>
+                <p style="line-height: 1.8; color: #555;">
+                    <strong>Principal:</strong> Dr. Musa Mohammed Raji Keuyemi<br/>
+                    <strong>Location:</strong> 43 Fatokun Estate Apata Ibadan<br/>
+                    <strong>Contact:</strong> 08036289334 | defirdausschools@gmail.com
+                </p>
+            </div>
+        </div>
+
+        <div class="section" id="why-us">
+            <h2>Why Choose De-Firdaus</h2>
+            <div class="card features">
+                <ul>
+                    <li>Strong moral, social, intellectual & physical education</li>
+                    <li>Safe, caring & happy learning environment</li>
+                    <li>Combination of sound Western & Islamic education</li>
+                    <li>Strong emphasis on Qur'an memorization</li>
+                    <li>Modern teaching resources & technology</li>
+                    <li>Qualified & skilled teachers</li>
+                    <li>Use of phonics and excellent spoken English</li>
+                    <li>Affordable fees with great value</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="admissions">
+            <h2>Admissions 2025/2026</h2>
+            <div class="card">
+                <p style="text-align: center; margin-bottom: 20px; font-size: 1.1rem;">
+                    <strong>Admission is now in progress</strong>
+                </p>
+                <p style="margin-bottom: 20px;">
+                    We offer admission to students at all levels: Nursery, Pre-School, Primary, and Secondary education.
+                </p>
+                <div style="text-align: center;">
+                    <a href="#login" class="btn">Apply Now</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="login">
+            <div class="login-form">
+                <h3>Portal Login</h3>
+                <form method="post" asp-controller="Account" asp-action="Login">
+                    @Html.AntiForgeryToken()
+
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" name="email" placeholder="your@email.com" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" placeholder="••••••••" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label style="margin-bottom: 15px;">Select Your Role</label>
+                        <div class="role-grid">
+                            <div>
+                                <input type="radio" id="admin" name="role" value="Admin" />
+                                <label for="admin">Admin</label>
+                            </div>
+                            <div>
+                                <input type="radio" id="proprietor" name="role" value="Proprietor" />
+                                <label for="proprietor">Proprietor</label>
+                            </div>
+                            <div>
+                                <input type="radio" id="secretary" name="role" value="Secretary" />
+                                <label for="secretary">Secretary</label>
+                            </div>
+                            <div>
+                                <input type="radio" id="teacher" name="role" value="Teacher" />
+                                <label for="teacher">Teacher</label>
+                            </div>
+                            <div>
+                                <input type="radio" id="student" name="role" value="Student" />
+                                <label for="student">Student</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn" style="width: 100%; text-align: center;">Sign In</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="section" id="contact">
+            <h2>Contact Us</h2>
+            <div class="card">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;">
+                    <div>
+                        <h4 style="color: var(--wine); margin-bottom: 12px;">📍 Location</h4>
+                        <p>43 Fatokun Estate<br/>Apata, Ibadan<br/>Oyo State, Nigeria</p>
+                    </div>
+                    <div>
+                        <h4 style="color: var(--wine); margin-bottom: 12px;">📞 Phone</h4>
+                        <p><strong>08036289334</strong></p>
+                    </div>
+                    <div>
+                        <h4 style="color: var(--wine); margin-bottom: 12px;">📧 Email</h4>
+                        <p>defirdausschools@gmail.com</p>
+                    </div>
+                    <div>
+                        <h4 style="color: var(--wine); margin-bottom: 12px;">🏦 Bank Details</h4>
+                        <p><strong>First Bank</strong><br/>Account: 2008890643<br/>De-firdaus Schools</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2025 De-Firdaus Schools. All rights reserved.</p>
+        <p>Diligence • Discipline • Determination</p>
+        <small>School Portal built by <strong>muste-tech 2023/2024 set</strong></small>
+    </div>
+</body>
+</html>
