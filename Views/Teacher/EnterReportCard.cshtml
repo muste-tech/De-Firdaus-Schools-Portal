@@ -8,9 +8,6 @@
     var session = (string)ViewBag.Session;
     var card    = ViewBag.Card as ReportCard;
     var terms   = (string[])ViewBag.Terms;
-
-    // Current rating for a trait, falling back to 3 (Good) for a new card.
-    int R(Func<ReportCard, int> selector) => card == null ? 3 : selector(card);
 }
 
 <div class="card no-print">
