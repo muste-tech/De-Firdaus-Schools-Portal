@@ -36,7 +36,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var payment in ViewBag.RecentPayments.Take(20))
+                    @foreach (var payment in (System.Collections.Generic.List<DeFirdausPortal.Models.Payment>)ViewBag.RecentPayments)
                     {
                         <tr>
                             <td>@payment.ReceiptNo</td>

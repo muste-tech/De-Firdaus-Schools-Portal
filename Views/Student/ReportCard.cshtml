@@ -1,0 +1,76 @@
+@using DeFirdausPortal.Models
+@model ReportCardView?
+
+@{
+    ViewData["Title"] = "Report Card";
+    var cards   = ViewBag.Cards as List<ReportCard> ?? new List<ReportCard>();
+    var student = ViewBag.Student as Student;
+
+    // Current sheet within this student's published cards, for Previous / Next navigation.
+    var index   = Model == null ? -1 : cards.FindIndex(c => c.Term == Model.Term && c.Session == Model.Session);
+    var older   = index > 0 ? cards[index - 1] : null;
+    var newer   = index >= 0 && index < cards.Count - 1 ? cards[index + 1] : null;
+
+    string Link(ReportCard c) =>
+        $"/Student/ReportCard?childId={student?.Id}&term={Uri.EscapeDataString(c.Term)}&session={Uri.EscapeDataString(c.Session)}";
+}
+
+<partial name="_ChildSwitcher" />
+
+@if (Model == null)
+{
+    <div class="card" style="text-align: center; padding: 40px;">
+        <div style="font-size: 2.5rem; margin-bottom: 10px;">📄</div>
+        <h2 class="card-title">No Report Card Published Yet</h2>
+        <p style="color: #8a9bb0; line-height: 1.7;">
+            The school has not released a report card for you yet. It will appear here the moment
+            it is published — every term, past and present, stays available.
+        </p>
+        <a href="/Student/MyResults" class="btn btn-outline">View Individual Results</a>
+    </div>
+}
+else
+{
+    <div class="card no-print">
+        <div class="card-header">
+            <h2 class="card-title">Report Card — @student?.FirstName @student?.LastName</h2>
+            <button type="button" class="btn btn-gold" onclick="window.print()">Print / Save PDF</button>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            @if (older != null)
+            {
+                <a href="@Link(older)" class="btn btn-outline">← Older (@older.Term)</a>
+            }
+
+            <form method="get" asp-controller="Student" asp-action="ReportCard" style="display: flex; gap: 8px; margin: 0;">
+                <input type="hidden" name="childId" value="@student?.Id" />
+                <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    @foreach (var card in cards)
+                    {
+                        <option value="@card.Term" selected="@(card.Term == Model.Term)">
+                            @card.Term — @card.Session
+                        </option>
+                    }
+                </select>
+                <input type="hidden" name="session" value="@Model.Session" />
+                <button type="submit" class="btn btn-outline">Show</button>
+            </form>
+
+            @if (newer != null)
+            {
+                <a href="@Link(newer)" class="btn btn-outline">Newer (@newer.Term) →</a>
+            }
+        </div>
+
+        @if (cards.Count > 1)
+        {
+            <p style="margin-top: 12px; color: #8a9bb0; font-size: 0.85rem;">
+                @cards.Count report cards available —
+                viewing <strong>@(index + 1) of @cards.Count</strong> (@Model.Term, @Model.Session).
+            </p>
+        }
+    </div>
+
+    <partial name="_ReportCard" model="Model" />
+}

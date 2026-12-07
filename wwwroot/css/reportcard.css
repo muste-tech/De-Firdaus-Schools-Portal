@@ -1,0 +1,288 @@
+/* ── Report card ─────────────────────────────────────────────────────────
+   Shared by the teacher preview, the student portal and the parent portal.
+   Designed to print on one or two A4 pages. */
+
+.report-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 28px 32px;
+    max-width: 900px;
+    margin: 0 auto;
+    color: #1f2937;
+    font-size: 0.9rem;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+
+.report-card .rc-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-bottom: 3px double #722f37;
+    padding-bottom: 16px;
+}
+
+.report-card .rc-logo {
+    font-size: 2.4rem;
+    line-height: 1;
+}
+
+.report-card .rc-school {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: #722f37;
+    margin: 0;
+}
+
+.report-card .rc-motto {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: #9d4a54;
+}
+
+.report-card .rc-address {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.report-card .rc-term {
+    margin-left: auto;
+    text-align: right;
+}
+
+.report-card .rc-term span {
+    display: block;
+    font-weight: 700;
+    color: #722f37;
+    font-size: 1rem;
+}
+
+.report-card .rc-term small {
+    color: #64748b;
+}
+
+.report-card .rc-title {
+    text-align: center;
+    letter-spacing: 2px;
+    font-size: 0.95rem;
+    color: #722f37;
+    margin: 18px 0 14px;
+}
+
+.report-card .rc-info {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 0.85rem;
+}
+
+.report-card .rc-info td {
+    padding: 5px 8px;
+    border: 1px solid #e9e2dc;
+}
+
+.report-card .rc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+}
+
+.report-card .rc-table th,
+.report-card .rc-table td {
+    border: 1px solid #e2e8f0;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+.report-card .rc-table th {
+    background: #fdf7f2;
+    color: #722f37;
+    font-weight: 600;
+}
+
+.report-card .rc-table td:first-child,
+.report-card .rc-table th:first-child {
+    text-align: left;
+}
+
+.report-card .rc-table tbody tr:nth-child(even) {
+    background: #fcfcfd;
+}
+
+.report-card .rc-table tfoot td {
+    background: #f8f1ea;
+    border-top: 2px solid #722f37;
+}
+
+.report-card .rc-grade {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f1e4e6;
+    color: #722f37;
+    font-weight: 700;
+}
+
+.report-card .rc-note {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin: -8px 0 16px;
+}
+
+.report-card .rc-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.report-card .rc-summary div {
+    border: 1px solid #e9e2dc;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    background: #fdfaf7;
+}
+
+.report-card .rc-summary span {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #8a7a72;
+    margin-bottom: 4px;
+}
+
+.report-card .rc-summary strong {
+    font-size: 1.05rem;
+    color: #722f37;
+}
+
+.report-card .rc-domains {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.report-card .rc-domains h4,
+.report-card .rc-remarks h4 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #722f37;
+    margin: 0 0 6px;
+}
+
+.report-card .rc-domain {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.report-card .rc-domain th,
+.report-card .rc-domain td {
+    border: 1px solid #e2e8f0;
+    padding: 4px 8px;
+    text-align: left;
+}
+
+.report-card .rc-domain th {
+    background: #fdf7f2;
+    color: #722f37;
+    font-weight: 600;
+}
+
+.report-card .rc-domain td:last-child {
+    text-align: center;
+    color: #475569;
+}
+
+.report-card .rc-remarks {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.report-card .rc-remarks p {
+    margin: 0;
+    padding: 10px 12px;
+    border-left: 3px solid #d4a574;
+    background: #fdfaf7;
+    border-radius: 0 6px 6px 0;
+    min-height: 40px;
+    line-height: 1.5;
+}
+
+.report-card .rc-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    border-top: 1px dashed #d6c8bc;
+    padding-top: 22px;
+}
+
+.report-card .rc-sign {
+    flex: 1;
+    text-align: center;
+}
+
+.report-card .rc-sign span {
+    display: block;
+    border-bottom: 1px solid #94a3b8;
+    height: 28px;
+    margin-bottom: 4px;
+}
+
+.report-card .rc-sign small {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.report-card .rc-stamp {
+    flex: 0 0 110px;
+    height: 70px;
+    border: 2px dashed #d6c8bc;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: #a8998c;
+    text-transform: uppercase;
+}
+
+.report-card .rc-empty {
+    text-align: center;
+    padding: 30px;
+    color: #8a9bb0;
+}
+
+/* Print: only the card, no sidebar, no chrome. */
+@media print {
+    .sidebar, .topbar, .no-print, footer { display: none !important; }
+    .portal-wrap { display: block !important; }
+    .main-content, .content-area { margin: 0 !important; padding: 0 !important; }
+    .report-card {
+        border: none;
+        box-shadow: none;
+        max-width: 100%;
+        padding: 0;
+        font-size: 0.8rem;
+    }
+    body { background: #fff !important; }
+    @page { size: A4; margin: 12mm; }
+}
+
+@media (max-width: 768px) {
+    .report-card { padding: 18px; }
+    .report-card .rc-summary { grid-template-columns: repeat(2, 1fr); }
+    .report-card .rc-domains { grid-template-columns: 1fr; }
+    .report-card .rc-head { flex-wrap: wrap; }
+    .report-card .rc-term { margin-left: 0; text-align: left; }
+}

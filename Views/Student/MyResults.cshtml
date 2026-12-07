@@ -1,55 +1,66 @@
+@using DeFirdausPortal.Models
+@model List<Result>
+
 @{
-    ViewData["Title"] = "My Results";
+    ViewData["Title"] = "Results";
+    var student = ViewBag.Student as Student;
+    var terms   = ViewBag.Terms as string[] ?? Terms.All;
+    var term    = (string?)ViewContext.HttpContext.Request.Query["term"];
+    var total   = Model.Sum(r => r.Total);
+    var average = Model.Count == 0 ? 0 : Math.Round(total / Model.Count, 2);
 }
 
+<partial name="_ChildSwitcher" />
+
 <div class="card">
-    <h2 class="card-title">My Results</h2>
-    
-    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-        <select onchange="window.location='?term=' + this.value" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <option value="">All Terms</option>
-            @foreach (var term in ViewBag.Terms)
-            {
-                <option value="@term">@term</option>
-            }
-        </select>
+    <div class="card-header">
+        <h2 class="card-title">Subject Results @(student != null ? $"— {student.FirstName} {student.LastName}" : "")</h2>
+        <a href="/Student/ReportCard" class="btn btn-gold">View Report Card</a>
     </div>
 
-    @if (ViewData.Model != null && (ViewData.Model as IEnumerable<object>)?.Any() == true)
+    <form method="get" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+        <input type="hidden" name="childId" value="@(student?.Id)" />
+        <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <option value="">All Terms</option>
+            @foreach (var t in terms)
+            {
+                <option value="@t" selected="@(t == term)">@t</option>
+            }
+        </select>
+    </form>
+
+    @if (Model.Count > 0)
     {
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Subject</th>
-                        <th>CA1</th>
-                        <th>CA2</th>
-                        <th>Exam</th>
-                        <th>Total</th>
-                        <th>Grade</th>
+                        <th>Subject</th><th>Term</th><th>CA (30)</th>
+                        <th>Exam (70)</th><th>Total</th><th>Grade</th><th>Remark</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (ViewData.Model != null)
+                    @foreach (var result in Model)
                     {
-                        @foreach (dynamic result in ViewData.Model)
-                        {
-                            <tr>
-                                <td>@result.Subject</td>
-                                <td>@result.CA1</td>
-                                <td>@result.CA2</td>
-                                <td>@result.Exam</td>
-                                <td>@result.Total</td>
-                                <td><span class="badge badge-blue">@result.Grade</span></td>
-                            </tr>
-                        }
+                        <tr>
+                            <td>@result.Subject</td>
+                            <td>@result.Term</td>
+                            <td>@result.CA</td>
+                            <td>@result.Exam</td>
+                            <td><strong>@result.Total</strong></td>
+                            <td><span class="badge badge-blue">@result.Grade</span></td>
+                            <td>@result.Remark</td>
+                        </tr>
                     }
                 </tbody>
             </table>
         </div>
+        <p style="margin-top: 15px; color: #8a9bb0; font-size: 0.9rem;">
+            Total: <strong>@total.ToString("0.##")</strong> · Average: <strong>@average.ToString("0.##")%</strong>
+        </p>
     }
     else
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results yet.</p>
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results recorded yet.</p>
     }
 </div>

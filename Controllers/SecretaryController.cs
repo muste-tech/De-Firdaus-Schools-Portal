@@ -107,6 +107,9 @@ namespace DeFirdausPortal.Controllers
                 _db.Students.Add(model);
                 await _db.SaveChangesAsync();
 
+                // Give the new student the subjects their class offers.
+                await SubjectCatalog.EnrolStudentAsync(_db, model.Id, model.ClassName);
+
                 // Log enrollment
                 _db.LoginAudits.Add(new LoginAudit
                 {

@@ -3,51 +3,143 @@
 
 @{
     ViewData["Title"] = "Mark Attendance";
+    var myClasses = ViewBag.MyClasses as List<string> ?? new List<string>();
+    var className = (string)ViewBag.ClassName;
+    var day       = (DateTime)ViewBag.Day;
+    var saved     = ViewBag.Saved as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var alreadyMarked = (bool)ViewBag.AlreadyMarked;
 }
 
-<div class="card" style="max-width: 900px;">
-    <h2 class="card-title">Mark Attendance - @ViewBag.Teacher?.AssignedClass (@ViewBag.TodayDate.ToString("MMM dd, yyyy"))</h2>
-    
-    <form method="post" asp-action="SubmitAttendance">
-        @Html.AntiForgeryToken()
-        
-        <div style="margin-bottom: 20px;">
-            <label>Term</label>
-            <select name="term" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-                @foreach (var term in ViewBag.Terms)
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Mark Attendance</h2>
+        <span class="badge @(alreadyMarked ? "badge-success" : "badge-warning")">
+            @(alreadyMarked ? "Already marked" : "Not marked")
+        </span>
+    </div>
+
+    @* Changing class or date reloads the roster and pre-fills anything already saved. *@
+    <form method="get" asp-action="MarkAttendance"
+          style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding-bottom: 20px;">
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
+            <select name="className" onchange="this.form.submit()"
+                    style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; min-width: 160px;">
+                @foreach (var c in myClasses)
                 {
-                    <option value="@term">@term</option>
+                    <option value="@c" selected="@(c == className)">@c</option>
                 }
             </select>
         </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Student</th>
-                        <th>Present</th>
-                        <th>Absent</th>
-                        <th>Late</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var student in Model)
-                    {
-                        <tr>
-                            <td>@student.FirstName @student.LastName</td>
-                            <td><input type="hidden" name="studentIds" value="@student.Id" /><input type="radio" name="statuses" value="Present" /></td>
-                            <td><input type="radio" name="statuses" value="Absent" /></td>
-                            <td><input type="radio" name="statuses" value="Late" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-
-        <div style="margin-top: 20px;">
-            <button type="submit" class="btn btn-gold">Submit Attendance</button>
-            <a href="/Teacher/Dashboard" class="btn btn-outline">Cancel</a>
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Date</label>
+            <input type="date" name="date" value="@day.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                   onchange="this.form.submit()"
+                   style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
         </div>
     </form>
+
+    @if (Model.Count == 0)
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">
+            No active students in @className.
+        </p>
+    }
+    else
+    {
+        <form method="post" asp-action="SubmitAttendance">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="className" value="@className" />
+            <input type="hidden" name="day" value="@day.ToString("yyyy-MM-dd")" />
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 15px;">
+                <div>
+                    <label style="display:block; font-size: 13px; margin-bottom: 4px;">Term</label>
+                    <select name="term" required style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        @foreach (var term in (string[])ViewBag.Terms)
+                        {
+                            <option value="@term">@term</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size: 13px; margin-bottom: 4px;">Session</label>
+                    <input type="text" name="session" value="@ViewBag.Session" required
+                           style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 130px;" />
+                </div>
+                <div style="align-self: end; margin-left: auto; display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-outline" onclick="markAll('Present')">All Present</button>
+                    <button type="button" class="btn btn-outline" onclick="markAll('Absent')">All Absent</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Student</th>
+                            <th>Admission No</th>
+                            <th style="width: 90px;">Present</th>
+                            <th style="width: 90px;">Absent</th>
+                            <th style="width: 90px;">Late</th>
+                            <th>Saved</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var i = 0; }
+                        @foreach (var student in Model)
+                        {
+                            i++;
+                            var current = saved.TryGetValue(student.Id, out var s) ? s : "";
+                            <tr>
+                                <td>@i</td>
+                                <td>@student.LastName @student.FirstName @student.MiddleName</td>
+                                <td>@student.AdmissionNo</td>
+
+                                @* Each student gets a unique radio group, so every row saves independently. *@
+                                <td>
+                                    <input type="radio" name="status_@student.Id" value="Present"
+                                           checked="@(current == "Present")" />
+                                </td>
+                                <td>
+                                    <input type="radio" name="status_@student.Id" value="Absent"
+                                           checked="@(current == "Absent")" />
+                                </td>
+                                <td>
+                                    <input type="radio" name="status_@student.Id" value="Late"
+                                           checked="@(current == "Late")" />
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(current))
+                                    {
+                                        <span class="badge @(current == "Present" ? "badge-success" : current == "Late" ? "badge-warning" : "badge-danger")">@current</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #cbd5e1;">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
+                <button type="submit" class="btn btn-gold">Save Attendance</button>
+                <a href="/Teacher/AttendanceHistory?className=@Uri.EscapeDataString(className)" class="btn btn-outline">View Report</a>
+                <span style="color: #8a9bb0; font-size: 0.85rem;">Students left unmarked are not recorded.</span>
+            </div>
+        </form>
+    }
 </div>
+
+@section Scripts {
+    <script>
+        function markAll(status) {
+            document.querySelectorAll('input[type=radio][value="' + status + '"]')
+                .forEach(function (radio) { radio.checked = true; });
+        }
+    </script>
+}

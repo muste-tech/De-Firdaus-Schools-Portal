@@ -1,0 +1,124 @@
+@using DeFirdausPortal.Models
+@model List<AttendanceRecord>
+
+@{
+    ViewData["Title"] = "Attendance Report";
+    var myClasses = ViewBag.MyClasses as List<string> ?? new List<string>();
+    var selected  = (string?)ViewBag.ClassName;
+    var terms     = ViewBag.Terms as string[] ?? Terms.All;
+    var summary   = ViewBag.Summary as IEnumerable<dynamic>;
+    var term      = (string?)ViewBag.Term ?? Terms.Third;
+    var session   = (string?)ViewBag.Session ?? "";
+    var totalDays = Model.Select(a => a.Date.Date).Distinct().Count();
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Attendance Report</h2>
+        <a href="/Teacher/MarkAttendance?className=@Uri.EscapeDataString(selected ?? "")" class="btn btn-gold">Mark Today</a>
+    </div>
+
+    <form method="get" asp-action="AttendanceHistory" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding-bottom: 20px;">
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
+            <select name="className" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                @foreach (var c in myClasses)
+                {
+                    <option value="@c" selected="@(c == selected)">@c</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Term</label>
+            <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                @foreach (var t in terms)
+                {
+                    <option value="@t" selected="@(t == term)">@t</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Session</label>
+            <input type="text" name="session" value="@session"
+                   style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
+        </div>
+        <button type="submit" class="btn btn-outline" style="padding: 8px 16px;">Load</button>
+    </form>
+
+    <p style="color: #8a9bb0; font-size: 0.9rem; margin-bottom: 16px;">
+        @term @session · @totalDays day@(totalDays == 1 ? "" : "s") recorded · @Model.Count entries.
+        These totals are what each student's report sheet shows.
+    </p>
+
+    @if (summary != null && summary.Any())
+    {
+        <h3 style="font-size: 1rem; color: #722f37; margin: 10px 0 8px;">Per-student summary</h3>
+        <div class="table-wrap" style="margin-bottom: 28px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th><th>Days Marked</th><th>Present</th><th>Late</th><th>Absent</th>
+                        <th>Rate</th><th>Latest Week</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in summary)
+                    {
+                        <tr>
+                            <td>@row.Student.LastName @row.Student.FirstName</td>
+                            <td>@row.Opened</td>
+                            <td style="color: #166534; font-weight: 600;">@row.Present</td>
+                            <td style="color: #92400e; font-weight: 600;">@row.Late</td>
+                            <td style="color: #991b1b; font-weight: 600;">@row.Absent</td>
+                            <td>
+                                <span class="badge @(row.Rate >= 90 ? "badge-success" : row.Rate >= 70 ? "badge-warning" : "badge-danger")">
+                                    @row.Rate%
+                                </span>
+                            </td>
+                            <td style="font-size: 0.85rem; color: #64748b;">
+                                @if (row.LastWeek != null)
+                                {
+                                    <text>@(((DateTime)row.LastWeek.Week).ToString("MMM dd")) — @row.LastWeek.Present/@row.LastWeek.Total</text>
+                                }
+                                else
+                                {
+                                    <text>—</text>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (Model.Count > 0)
+    {
+        <h3 style="font-size: 1rem; color: #722f37; margin: 10px 0 8px;">Daily records</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>Week Of</th><th>Student</th><th>Status</th><th>Marked By</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td>@a.Date.ToString("MMM dd, yyyy")</td>
+                            <td style="color: #8a9bb0; font-size: 0.85rem;">@a.WeekStart.ToString("MMM dd")</td>
+                            <td>@a.Student?.LastName @a.Student?.FirstName</td>
+                            <td>
+                                <span class="badge @(a.Status == "Present" ? "badge-success" : a.Status == "Late" ? "badge-warning" : "badge-danger")">@a.Status</span>
+                            </td>
+                            <td>@a.MarkedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No attendance recorded for this class and term yet.</p>
+    }
+</div>

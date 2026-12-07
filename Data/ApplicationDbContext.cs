@@ -16,10 +16,10 @@ namespace DeFirdausPortal.Data
         public DbSet<Expense>               Expenses              { get; set; }
         public DbSet<AttendanceRecord>      Attendances           { get; set; }
         public DbSet<Subject>               Subjects              { get; set; }
+        public DbSet<StudentSubject>        StudentSubjects       { get; set; }
         public DbSet<Result>                Results               { get; set; }
-        public DbSet<CbtQuestion>           CbtQuestions          { get; set; }
-        public DbSet<CbtExamSession>        CbtExamSessions       { get; set; }
-        public DbSet<CbtResult>             CbtResults            { get; set; }
+        public DbSet<ReportCard>            ReportCards           { get; set; }
+        public DbSet<TeacherClass>          TeacherClasses        { get; set; }
         public DbSet<AdmissionApplication>  AdmissionApplications { get; set; }
         public DbSet<Notice>                Notices               { get; set; }
         public DbSet<LoginAudit>            LoginAudits           { get; set; }
@@ -66,10 +66,20 @@ namespace DeFirdausPortal.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<Student>()
-                .HasMany(s => s.CbtResults)
+                .HasMany(s => s.ReportCards)
                 .WithOne(r => r.Student)
                 .HasForeignKey(r => r.StudentId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Teacher>()
+                .HasMany(t => t.Classes)
+                .WithOne(c => c.Teacher)
+                .HasForeignKey(c => c.TeacherId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<TeacherClass>()
+                .HasIndex(c => new { c.TeacherId, c.ClassName })
+                .IsUnique();
 
             builder.Entity<Payment>()
                 .HasMany(p => p.Instalments)
@@ -85,12 +95,50 @@ namespace DeFirdausPortal.Data
             builder.Entity<InstalmentPayment>().Property(i => i.Amount).HasPrecision(18, 2);
             builder.Entity<Expense>().Property(e => e.Amount).HasPrecision(18, 2);
             builder.Entity<AdmissionApplication>().Property(a => a.FormFee).HasPrecision(18, 2);
-            foreach (var prop in new[] { "CA1","CA2","Exam","Total" })
+            foreach (var prop in new[] { "CA","Exam","Total" })
                 builder.Entity<Result>().Property(prop).HasPrecision(5, 2);
 
             builder.Entity<Student>().HasIndex(s => s.AdmissionNo).IsUnique();
             builder.Entity<Teacher>().HasIndex(t => t.StaffNo).IsUnique();
             builder.Entity<AdmissionApplication>().HasIndex(a => a.ApplicationNo).IsUnique();
+
+            // One report card per student per term per session.
+            builder.Entity<ReportCard>()
+                .HasIndex(r => new { r.StudentId, r.Term, r.Session })
+                .IsUnique();
+
+            // ---- Subjects: one row per (class, subject) ------------------------
+            builder.Entity<Subject>()
+                .HasIndex(s => new { s.ClassName, s.Name })
+                .IsUnique();
+
+            // ---- Which subjects each student offers --------------------------
+            builder.Entity<StudentSubject>()
+                .HasIndex(ss => new { ss.StudentId, ss.SubjectId })
+                .IsUnique();
+
+            builder.Entity<StudentSubject>()
+                .HasOne(ss => ss.Student)
+                .WithMany(s => s.Subjects)
+                .HasForeignKey(ss => ss.StudentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<StudentSubject>()
+                .HasOne(ss => ss.Subject)
+                .WithMany()
+                .HasForeignKey(ss => ss.SubjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // A score belongs to a subject the student offers.
+            builder.Entity<Result>()
+                .HasOne(r => r.StudentSubject)
+                .WithMany()
+                .HasForeignKey(r => r.StudentSubjectId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Entity<Result>()
+                .HasIndex(r => new { r.StudentId, r.Subject, r.Term, r.Session })
+                .IsUnique();
         }
     }
 }

@@ -345,3 +345,26 @@ textarea { resize: vertical; min-height: 120px; }
     .stats-grid { grid-template-columns: 1fr; }
     .topbar-right { flex-direction: column; width: 100%; }
 }
+
+/* ===== Sign out ===================================================== */
+.sidebar-signout {
+    padding: 0 16px 16px;
+}
+.sidebar-signout button {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255,255,255,0.78);
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.sidebar-signout button:hover {
+    background: rgba(255,255,255,0.09);
+    border-color: rgba(255,255,255,0.3);
+    color: #fff;
+}

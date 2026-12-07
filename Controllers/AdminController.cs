@@ -30,64 +30,8 @@ namespace DeFirdausPortal.Controllers
         }
 
         // ── Users ──────────────────────────────────────────────────
-        public async Task<IActionResult> Users()
-            => View(await _userManager.Users.OrderBy(u => u.FullName).ToListAsync());
-
-        public IActionResult CreateUser() => View();
-
-        [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateUser(string fullName, string email, string role, string password, string? phone)
-        {
-            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            { TempData["Error"] = "All fields are required."; return View(); }
-
-            // Enforce single Proprietor account
-            if (role == Roles.Proprietor)
-            {
-                var existing = await _userManager.GetUsersInRoleAsync(Roles.Proprietor);
-                if (existing.Any()) { TempData["Error"] = "A Proprietor account already exists."; return View(); }
-            }
-
-            var user = new ApplicationUser { FullName = fullName, UserName = email, Email = email, Role = role, PhoneNumber = phone, IsActive = true, EmailConfirmed = true };
-            var result = await _userManager.CreateAsync(user, password);
-            if (!result.Succeeded)
-            { TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description)); return View(); }
-
-            await _userManager.AddToRoleAsync(user, role);
-
-            // Create teacher profile
-            if (role == Roles.Teacher)
-            {
-                var count = await _db.Teachers.CountAsync();
-                _db.Teachers.Add(new Teacher { UserId = user.Id, StaffNo = $"DFES-STF-{(count+1):D3}", FirstName = fullName.Split(' ')[0], LastName = fullName.Split(' ').Last(), DateJoined = DateTime.Today });
-                await _db.SaveChangesAsync();
-            }
-
-            TempData["Success"] = $"Account created for {fullName}.";
-            return RedirectToAction("Users");
-        }
-
-        [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleUser(string id)
-        {
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound();
-            user.IsActive = !user.IsActive;
-            await _userManager.UpdateAsync(user);
-            TempData["Success"] = $"User {(user.IsActive ? "activated" : "deactivated")}.";
-            return RedirectToAction("Users");
-        }
-
-        [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> ResetPassword(string id, string newPassword)
-        {
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound();
-            var token  = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
-            TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? "Password reset." : string.Join(", ", result.Errors.Select(e => e.Description));
-            return RedirectToAction("Users");
-        }
+        // Account management lives in UsersController, shared by Admin, Proprietor and Secretary.
+        public IActionResult Users() => RedirectToAction("Index", "Users");
 
         // ── Notices ────────────────────────────────────────────────
         public async Task<IActionResult> Notices()
@@ -199,6 +143,9 @@ namespace DeFirdausPortal.Controllers
                 _db.Students.Add(student);
                 await _db.SaveChangesAsync();
 
+                // Give the new student the subjects their class offers.
+                await SubjectCatalog.EnrolStudentAsync(_db, student.Id, student.ClassName);
+
                 // Log enrollment
                 _db.LoginAudits.Add(new LoginAudit
                 {
@@ -235,73 +182,53 @@ namespace DeFirdausPortal.Controllers
         public async Task<IActionResult> NavigationAudit()
             => View(await _db.NavigationAudits.OrderByDescending(n => n.Timestamp).Take(300).ToListAsync());
 
-        // ── CBT Exams ──────────────────────────────────────────────
-        public async Task<IActionResult> ExamSessions()
-            => View(await _db.CbtExamSessions.OrderByDescending(e => e.StartTime).ToListAsync());
-
-        public async Task<IActionResult> PendingQuestions()
-            => View(await _db.CbtQuestions.Where(q => !q.IsApproved)
-                                         .OrderByDescending(q => q.CreatedAt)
-                                         .ToListAsync());
-
-        [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateExamSession(string subject, string className, DateTime startTime, int durationMins)
+        // ── Class Assignments ──────────────────────────────────────
+        public async Task<IActionResult> ClassAssignments()
         {
-            var user = await _userManager.GetUserAsync(User);
-            _db.CbtExamSessions.Add(new CbtExamSession
-            {
-                Subject      = subject,
-                ClassName    = className,
-                StartTime    = startTime,
-                EndTime      = startTime.AddMinutes(durationMins),
-                DurationMins = durationMins,
-                Term         = Terms.First,
-                Session      = DateTime.Now.Year + "/" + (DateTime.Now.Year + 1),
-                IsActive     = true,
-                CreatedBy    = user?.FullName ?? ""
-            });
-            await _db.SaveChangesAsync();
-            TempData["Success"] = $"Exam session created for {subject} ({className}).";
-            return RedirectToAction("ExamSessions");
+            ViewBag.Teachers = await _db.Teachers.OrderBy(t => t.LastName).ToListAsync();
+            ViewBag.Classes  = SchoolClasses.All;
+            return View(await _db.TeacherClasses
+                .Include(c => c.Teacher)
+                .OrderBy(c => c.ClassName).ThenBy(c => c.Teacher!.LastName)
+                .ToListAsync());
         }
 
         [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleRevision(int id)
+        public async Task<IActionResult> AssignTeacher(int teacherId, string className)
         {
-            var exam = await _db.CbtExamSessions.FindAsync(id);
-            if (exam == null) return NotFound();
+            if (string.IsNullOrWhiteSpace(className) || !SchoolClasses.All.Contains(className))
+            { TempData["Error"] = "Choose a valid class."; return RedirectToAction("ClassAssignments"); }
 
-            exam.IsRevisionPeriod = !exam.IsRevisionPeriod;
-            // Revision period opens the question bank to students; keep the exam itself closed.
-            exam.IsActive = !exam.IsRevisionPeriod;
+            var teacher = await _db.Teachers.FindAsync(teacherId);
+            if (teacher == null) { TempData["Error"] = "Teacher not found."; return RedirectToAction("ClassAssignments"); }
+
+            if (await _db.TeacherClasses.AnyAsync(c => c.TeacherId == teacherId && c.ClassName == className))
+            { TempData["Info"] = $"{teacher.FirstName} is already assigned to {className}."; return RedirectToAction("ClassAssignments"); }
+
+            _db.TeacherClasses.Add(new TeacherClass { TeacherId = teacherId, ClassName = className });
+            // First assignment also becomes the teacher's form class.
+            teacher.AssignedClass ??= className;
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = exam.IsRevisionPeriod
-                ? "Revision period started — students can now review past questions."
-                : "Revision period ended.";
-            return RedirectToAction("ExamSessions");
+            TempData["Success"] = $"{teacher.FirstName} {teacher.LastName} assigned to {className}.";
+            return RedirectToAction("ClassAssignments");
         }
 
         [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> ApproveQuestion(int id)
+        public async Task<IActionResult> UnassignTeacher(int id)
         {
-            var q = await _db.CbtQuestions.FindAsync(id);
-            if (q == null) return NotFound();
-            q.IsApproved = true;
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "Question approved.";
-            return RedirectToAction("PendingQuestions");
-        }
+            var link = await _db.TeacherClasses.Include(c => c.Teacher).FirstOrDefaultAsync(c => c.Id == id);
+            if (link == null) return NotFound();
 
-        [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> RejectQuestion(int id)
-        {
-            var q = await _db.CbtQuestions.FindAsync(id);
-            if (q == null) return NotFound();
-            _db.CbtQuestions.Remove(q);
+            _db.TeacherClasses.Remove(link);
+            if (link.Teacher != null && link.Teacher.AssignedClass == link.ClassName)
+                link.Teacher.AssignedClass = await _db.TeacherClasses
+                    .Where(c => c.TeacherId == link.TeacherId && c.Id != id)
+                    .Select(c => c.ClassName).FirstOrDefaultAsync();
+
             await _db.SaveChangesAsync();
-            TempData["Success"] = "Question rejected and removed.";
-            return RedirectToAction("PendingQuestions");
+            TempData["Success"] = "Assignment removed.";
+            return RedirectToAction("ClassAssignments");
         }
 
         // ── Settings ───────────────────────────────────────────────

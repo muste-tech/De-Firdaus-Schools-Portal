@@ -244,173 +244,14 @@ namespace DeFirdausPortal.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime>("WeekStart")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StudentId");
 
                     b.ToTable("Attendances");
-                });
-
-            modelBuilder.Entity("DeFirdausPortal.Models.CbtExamSession", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ClassName")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("CreatedBy")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<int>("DurationMins")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("EndTime")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<bool>("IsRevisionPeriod")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<string>("Session")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Term")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("CbtExamSessions");
-                });
-
-            modelBuilder.Entity("DeFirdausPortal.Models.CbtQuestion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ClassName")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("CorrectAnswer")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("CreatedBy")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<bool>("IsPastQuestion")
-                        .HasColumnType("tinyint(1)");
-
-                    b.Property<string>("OptionA")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("OptionB")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("OptionC")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("OptionD")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("QuestionText")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Session")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Term")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("CbtQuestions");
-                });
-
-            modelBuilder.Entity("DeFirdausPortal.Models.CbtResult", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ClassName")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<int>("ExamSessionId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Score")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Session")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<DateTime>("SubmittedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("Term")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<int>("TotalQuestions")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExamSessionId");
-
-                    b.HasIndex("StudentId");
-
-                    b.ToTable("CbtResults");
                 });
 
             modelBuilder.Entity("DeFirdausPortal.Models.Expense", b =>
@@ -696,6 +537,106 @@ namespace DeFirdausPortal.Migrations
                     b.ToTable("Payments");
                 });
 
+            modelBuilder.Entity("DeFirdausPortal.Models.ReportCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Cooperation")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Creativity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DaysLate")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DaysPresent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DaysSchoolOpened")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EnteredBy")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("HandlingTools")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Handwriting")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Honesty")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Leadership")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Neatness")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ParentViewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Politeness")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProprietorRemark")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Punctuality")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Session")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("Sports")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StudentViewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("TeacherRemark")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("VerbalFluency")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId", "Term", "Session")
+                        .IsUnique();
+
+                    b.ToTable("ReportCards");
+                });
+
             modelBuilder.Entity("DeFirdausPortal.Models.Result", b =>
                 {
                     b.Property<int>("Id")
@@ -704,11 +645,7 @@ namespace DeFirdausPortal.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("CA1")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal>("CA2")
+                    b.Property<decimal>("CA")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
@@ -737,18 +674,21 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("Session")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("StudentSubjectId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Subject")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Term")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(5, 2)
@@ -756,7 +696,10 @@ namespace DeFirdausPortal.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("StudentSubjectId");
+
+                    b.HasIndex("StudentId", "Subject", "Term", "Session")
+                        .IsUnique();
 
                     b.ToTable("Results");
                 });
@@ -862,6 +805,10 @@ namespace DeFirdausPortal.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("ParentEmail")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("ParentName")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -904,6 +851,36 @@ namespace DeFirdausPortal.Migrations
                     b.ToTable("Students");
                 });
 
+            modelBuilder.Entity("DeFirdausPortal.Models.StudentSubject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubjectId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("StudentId", "SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("StudentSubjects");
+                });
+
             modelBuilder.Entity("DeFirdausPortal.Models.Subject", b =>
                 {
                     b.Property<int>("Id")
@@ -914,20 +891,26 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("ClassName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
 
                     b.Property<string>("TeacherUserId")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(450)
+                        .HasColumnType("varchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClassName", "Name")
+                        .IsUnique();
 
                     b.ToTable("Subjects");
                 });
@@ -1001,6 +984,32 @@ namespace DeFirdausPortal.Migrations
                         .IsUnique();
 
                     b.ToTable("Teachers");
+                });
+
+            modelBuilder.Entity("DeFirdausPortal.Models.TeacherClass", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId", "ClassName")
+                        .IsUnique();
+
+                    b.ToTable("TeacherClasses");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -1146,25 +1155,6 @@ namespace DeFirdausPortal.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("DeFirdausPortal.Models.CbtResult", b =>
-                {
-                    b.HasOne("DeFirdausPortal.Models.CbtExamSession", "ExamSession")
-                        .WithMany()
-                        .HasForeignKey("ExamSessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("DeFirdausPortal.Models.Student", "Student")
-                        .WithMany("CbtResults")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ExamSession");
-
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("DeFirdausPortal.Models.InstalmentPayment", b =>
                 {
                     b.HasOne("DeFirdausPortal.Models.Payment", "Payment")
@@ -1187,6 +1177,17 @@ namespace DeFirdausPortal.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("DeFirdausPortal.Models.ReportCard", b =>
+                {
+                    b.HasOne("DeFirdausPortal.Models.Student", "Student")
+                        .WithMany("ReportCards")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("DeFirdausPortal.Models.Result", b =>
                 {
                     b.HasOne("DeFirdausPortal.Models.Student", "Student")
@@ -1195,7 +1196,14 @@ namespace DeFirdausPortal.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("DeFirdausPortal.Models.StudentSubject", "StudentSubject")
+                        .WithMany()
+                        .HasForeignKey("StudentSubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Student");
+
+                    b.Navigation("StudentSubject");
                 });
 
             modelBuilder.Entity("DeFirdausPortal.Models.Salary", b =>
@@ -1220,6 +1228,25 @@ namespace DeFirdausPortal.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DeFirdausPortal.Models.StudentSubject", b =>
+                {
+                    b.HasOne("DeFirdausPortal.Models.Student", "Student")
+                        .WithMany("Subjects")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DeFirdausPortal.Models.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Subject");
+                });
+
             modelBuilder.Entity("DeFirdausPortal.Models.Teacher", b =>
                 {
                     b.HasOne("DeFirdausPortal.Models.ApplicationUser", "User")
@@ -1229,6 +1256,17 @@ namespace DeFirdausPortal.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DeFirdausPortal.Models.TeacherClass", b =>
+                {
+                    b.HasOne("DeFirdausPortal.Models.Teacher", "Teacher")
+                        .WithMany("Classes")
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1298,15 +1336,19 @@ namespace DeFirdausPortal.Migrations
                 {
                     b.Navigation("Attendances");
 
-                    b.Navigation("CbtResults");
-
                     b.Navigation("Payments");
 
+                    b.Navigation("ReportCards");
+
                     b.Navigation("Results");
+
+                    b.Navigation("Subjects");
                 });
 
             modelBuilder.Entity("DeFirdausPortal.Models.Teacher", b =>
                 {
+                    b.Navigation("Classes");
+
                     b.Navigation("Salaries");
                 });
 #pragma warning restore 612, 618

@@ -1,0 +1,133 @@
+using DeFirdausPortal.Curriculum;
+using DeFirdausPortal.Data;
+using DeFirdausPortal.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace DeFirdausPortal.Helpers
+{
+    /// <summary>
+    /// Assembles a complete <see cref="ReportCardView"/>: subject rows, term total, average,
+    /// class position and automatic remarks. Every place that shows a report card uses this,
+    /// so the teacher, student and parent always see identical figures.
+    /// </summary>
+    public static class ReportCardAssembler
+    {
+        public static async Task<ReportCardView> BuildAsync(
+            ApplicationDbContext db, Student student, string term, string session)
+        {
+            // All of this student's scores for the session (all terms — needed for a 3rd-term card).
+            var myResults = await db.Results
+                .Where(r => r.StudentId == student.Id && r.Session == session)
+                .ToListAsync();
+
+            // Every subject the student offers is printed, scored or not.
+            var subjects = await SubjectCatalog.ForStudentAsync(db, student);
+            var rows = ReportCardBuilder.BuildSubjects(subjects, myResults, term, session);
+            var cumulative = term == Terms.Third;
+            var scored = rows.Where(r => r.HasScore).ToList();
+
+            // Total and average come only from subjects that actually have a score.
+            decimal total, average;
+            if (cumulative)
+            {
+                var termCount = scored.Sum(r => new[] { r.FirstTerm, r.SecondTerm, r.ThirdTerm }
+                    .Count(v => v.HasValue));
+                total   = scored.Sum(r => r.CumTotal);
+                average = termCount == 0 ? 0 : Math.Round(total / termCount, 2);
+            }
+            else
+            {
+                total   = scored.Sum(r => r.Total);
+                average = scored.Count == 0 ? 0 : Math.Round(total / scored.Count, 2);
+            }
+
+            // Class position — rank every active classmate on the same basis.
+            var classmates = await db.Students
+                .Where(s => s.ClassName == student.ClassName && s.IsActive)
+                .Select(s => new { s.Id, s.ClassName })
+                .ToListAsync();
+
+            var classmateIds = classmates.Select(c => c.Id).ToList();
+
+            var classResults = await db.Results
+                .Where(r => classmateIds.Contains(r.StudentId) && r.Session == session)
+                .ToListAsync();
+
+            var ranked = classmates
+                .Select(c => new
+                {
+                    c.Id,
+                    Total = ReportCardBuilder.DisplayTotal(
+                        ReportCardBuilder.BuildSubjects(
+                            CurriculumCatalog.SubjectsFor(c.ClassName)
+                                .Select(n => new Subject { Name = n, ClassName = c.ClassName }),
+                            classResults.Where(r => r.StudentId == c.Id),
+                            term, session),
+                        term)
+                })
+                .Where(x => x.Total > 0)
+                .OrderByDescending(x => x.Total)
+                .ToList();
+
+            var myTotal  = ranked.FirstOrDefault(r => r.Id == student.Id)?.Total ?? 0;
+            var position = myTotal > 0 ? 1 + ranked.Count(r => r.Total > myTotal) : 0;
+
+            // Behaviour / attendance record, if the teacher has saved one.
+            var assessment = await db.ReportCards.FirstOrDefaultAsync(c =>
+                c.StudentId == student.Id && c.Term == term && c.Session == session);
+
+            var teacherRemark = !string.IsNullOrWhiteSpace(assessment?.TeacherRemark)
+                ? assessment!.TeacherRemark
+                : Grades.AutoTeacherRemark(average, student.FirstName);
+
+            var proprietorRemark = !string.IsNullOrWhiteSpace(assessment?.ProprietorRemark)
+                ? assessment!.ProprietorRemark
+                : Grades.AutoProprietorRemark(average);
+
+            return new ReportCardView
+            {
+                Student          = student,
+                ClassName        = student.ClassName,
+                Term             = term,
+                Session          = session,
+                IsCumulative     = cumulative,
+                IsPublished      = assessment?.IsPublished ?? false,
+                Subjects         = rows,
+                Total            = total,
+                Average          = average,
+                Position         = position,
+                ClassSize        = ranked.Count,
+                DaysOpened       = assessment?.DaysSchoolOpened ?? 0,
+                DaysPresent      = assessment?.DaysPresent ?? 0,
+                DaysLate         = assessment?.DaysLate ?? 0,
+                Assessment       = assessment ?? new ReportCard(),
+                TeacherRemark    = teacherRemark,
+                ProprietorRemark = proprietorRemark
+            };
+        }
+
+        /// <summary>
+        /// Records that a card was opened in the portal, so the teacher can see who has
+        /// checked their report sheet. Only the first view timestamp is kept.
+        /// </summary>
+        public static async Task MarkViewedAsync(
+            ApplicationDbContext db, int studentId, string term, string session, bool byParent)
+        {
+            var card = await db.ReportCards.FirstOrDefaultAsync(c =>
+                c.StudentId == studentId && c.Term == term && c.Session == session && c.IsPublished);
+            if (card == null) return;
+
+            var now = DateTime.UtcNow;
+            if (byParent)
+            {
+                if (card.ParentViewedAt == null) card.ParentViewedAt = now;
+            }
+            else
+            {
+                if (card.StudentViewedAt == null) card.StudentViewedAt = now;
+            }
+
+            await db.SaveChangesAsync();
+        }
+    }
+}

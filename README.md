@@ -1,6 +1,7 @@
 # De-Firdaus Educational School Portal
 
-A comprehensive school management system built with ASP.NET Core 8, MySQL, and HTML/CSS. Complete with authentication, role-based access, admissions, attendance, results, CBT exams, and financial management.
+A school management system built with ASP.NET Core 8 and MySQL. Covers authentication, role-based access,
+admissions, per-student attendance with weekly views, three-term report cards, results, and financial management.
 
 ## Quick Start
 
@@ -31,7 +32,7 @@ A comprehensive school management system built with ASP.NET Core 8, MySQL, and H
    ```bash
    dotnet run
    ```
-7. **Open browser:** https://localhost:5001
+7. **Open browser:** http://localhost:5080
 
 > If you prefer to manage the schema manually, run `dotnet ef database update` before `dotnet run`.
 > Set `Database:RunMigrationsOnStartup` to `false` in `appsettings.json` if you want startup to skip it.
@@ -59,33 +60,55 @@ dotnet run -- reset-password admin                      # generates a new strong
 dotnet run -- reset-password proprietor MyNewPass1      # sets a specific password
 ```
 
+## Demo Accounts
+
+With `Demo:Seed` on (the default in Development) sample accounts are created so every page can be
+reviewed immediately. **All demo passwords are `demo1234!`**
+
+| Role | Email |
+| --- | --- |
+| Teacher | `teacher@demo.defirdaus.local` |
+| Secretary | `secretary@demo.defirdaus.local` |
+| Student | `student@demo.defirdaus.local` |
+| Parent | `parent@demo.defirdaus.local` |
+
+Demo students (`student2@…` … `student6@…`) are all in JSS 2 with three terms of scores, published
+report cards and a full term of attendance. The parent login reaches the same student portal as the
+child, read-only, and can switch between children on the account.
+
+Turn sample data off with `Demo:Seed=false`; it only ever runs in Development, and it never resets the
+password of a real Admin, Proprietor or Secretary account.
+
 ## Features
 
 ✅ **Authentication** — Secure login with role-based routing
-✅ **User Management** — Create, activate/deactivate accounts
-✅ **Student Management** — Enroll, track records
-✅ **Attendance** — Teachers mark daily (Present/Absent/Late)
-✅ **Results** — Primary (manual entry), Secondary (CBT auto-scored)
-✅ **CBT Exams** — Computer-based testing for secondary students
+✅ **User Management** — Create, activate/deactivate accounts; exactly one Admin, Proprietor and Secretary
+✅ **Student Management** — Enrol students; each student is enrolled in their class's subjects
+✅ **Attendance** — Daily register per student, stored weekly (`WeekStart`) and summed per term
+✅ **Report Cards** — CA (30) + Exam (70) per subject, three terms per session, 3rd term aggregates the session
+✅ **Automatic Remarks** — Class position, teacher remark and proprietor remark
+✅ **View Tracking** — Teachers can see which students and parents have opened each report card
+✅ **Subjects** — A real `Subjects` table per class, with a `StudentSubjects` list of what each student offers
 ✅ **Admissions** — Online application form with payment
-✅ **Payments** — Paystack, Flutterwave, Opay, Bank Transfer, instalments
+✅ **Payments** — Recorded by the school office (Paystack/Flutterwave checkout is planned, not live)
 ✅ **Salary** — Track staff salary payments
 ✅ **Expenses** — Record school spending
 ✅ **Reports** — Financial, attendance, student reports
 ✅ **Audit Trail** — Login & navigation logs
-✅ **Exception Handling** — Comprehensive error handling throughout
+
+> **Simulated / planned (not live):** online payment checkout (Paystack, Flutterwave), report-sheet
+> payment and automated teacher salary payouts. These records are entered manually today.
 
 ## Project Structure
 
 ```
-Models/           ← Domain models (Student, Payment, etc.)
-Controllers/      ← Business logic (Admin, Secretary, Teacher, etc.)
-Views/            ← HTML/Razor views with CSS
-Data/             ← Database context & migrations
-Middleware/       ← Navigation audit logging
+Models/           ← One file per class; ViewModels/ holds the view models
+Controllers/      ← Business logic (Admin, Secretary, Teacher, Student, Users…)
+Views/            ← Razor views
+Helpers/          ← SubjectCatalog, AttendanceService, ReportCardAssembler, PortalLookup
+Curriculum/       ← Subject lists per class
+Data/             ← DbContext, migrations, demo seeder
 wwwroot/          ← Static files (CSS, JS, images, uploads)
-appsettings.json  ← Configuration & school settings
-Program.cs        ← App startup
 ```
 
 ## Configuration
@@ -120,14 +143,14 @@ Update `/appsettings.json` with your school details when ready:
 **"Access denied for user 'root'"**
 → Update password in appsettings.json connection string
 
-**"Port 5001 already in use"**
-→ Run: `dotnet run --urls "https://localhost:5002"`
+**"Port 5080 already in use"**
+→ Run: `dotnet run --urls "http://localhost:5081"`
 
 ## Key Modules
 
 ### Admin Dashboard
 - User management (create accounts, reset passwords)
-- CBT exam approval & sessions
+- Assign teachers to classes
 - Notice management
 - Admission application review
 - Full audit trails
@@ -140,16 +163,18 @@ Update `/appsettings.json` with your school details when ready:
 - Financial & attendance reports
 
 ### Teacher Dashboard
-- Mark daily attendance
-- Enter student results (Primary only)
-- Create CBT questions (secondary)
-- View class performance
+- Mark daily attendance, with per-student weekly and term reports
+- Enter report cards: CA (30) and Exam (70) per subject, plus behaviour ratings
+- See which students and parents have opened each report card
+- View class performance and positions
 
-### Student Dashboard
-- View own results & attendance
-- Take CBT exams (secondary)
-- View fee payments
-- Access past questions (during revision period)
+### Student / Parent Portal
+One read-only portal serves both. A student sees their own record; a parent signs in with their own
+account and reaches the same pages for each of their children.
+- Weekly attendance view and the term totals printed on the report sheet
+- Every published report card, past and present
+- Individual subject results
+- Fee payments
 
 ### Proprietor Dashboard
 - Read-only access to all dashboards

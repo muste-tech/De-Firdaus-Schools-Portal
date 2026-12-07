@@ -1,0 +1,185 @@
+@using DeFirdausPortal.Models
+@model ReportCardView
+
+@{
+    var r = Model;
+    var assessment = r.Assessment;
+    var attendanceRate = r.DaysOpened > 0 ? ((r.DaysPresent + r.DaysLate) * 100.0 / r.DaysOpened) : 0;
+    var affective = new (string Label, int Rating)[]
+    {
+        ("Punctuality", assessment.Punctuality), ("Neatness", assessment.Neatness),
+        ("Politeness", assessment.Politeness), ("Honesty", assessment.Honesty),
+        ("Cooperation", assessment.Cooperation), ("Leadership", assessment.Leadership)
+    };
+    var psychomotor = new (string Label, int Rating)[]
+    {
+        ("Handwriting", assessment.Handwriting), ("Verbal Fluency", assessment.VerbalFluency),
+        ("Sports", assessment.Sports), ("Creativity", assessment.Creativity),
+        ("Handling of Tools", assessment.HandlingTools)
+    };
+}
+
+<div class="report-card">
+
+    <div class="rc-head">
+        <div class="rc-logo">🎓</div>
+        <div>
+            <h2 class="rc-school">De-Firdaus Schools</h2>
+            <p class="rc-motto">Diligence • Discipline • Determination</p>
+            <p class="rc-address">43 Fatokun Estate, Apata, Ibadan • 08036289334</p>
+        </div>
+        <div class="rc-term">
+            <span>@r.Term</span>
+            <small>@r.Session</small>
+        </div>
+    </div>
+
+    <h3 class="rc-title">TERMLY REPORT CARD</h3>
+
+    <table class="rc-info">
+        <tr>
+            <td><strong>Name:</strong> @r.Student.FirstName @r.Student.MiddleName @r.Student.LastName</td>
+            <td><strong>Admission No:</strong> @r.Student.AdmissionNo</td>
+        </tr>
+        <tr>
+            <td><strong>Class:</strong> @r.ClassName</td>
+            <td><strong>Gender:</strong> @r.Student.Gender</td>
+        </tr>
+        <tr>
+            <td><strong>Days School Opened:</strong> @(r.DaysOpened > 0 ? r.DaysOpened.ToString() : "—")</td>
+            <td><strong>Days Present:</strong> @(r.DaysOpened > 0 ? $"{r.DaysPresent} ({attendanceRate:N0}%)" : "—")</td>
+        </tr>
+        <tr>
+            <td><strong>Days Late:</strong> @(r.DaysOpened > 0 ? assessment.DaysLate.ToString() : "—")</td>
+            <td><strong>Days Absent:</strong> @(r.DaysOpened > 0 ? (r.DaysOpened - r.DaysPresent - r.DaysLate).ToString() : "—")</td>
+        </tr>
+    </table>
+
+    @if (r.Subjects.Count == 0)
+    {
+        <p class="rc-empty">No scores have been entered for this term yet.</p>
+    }
+    else if (r.IsCumulative)
+    {
+        <table class="rc-table">
+            <thead>
+                <tr>
+                    <th rowspan="2">Subject</th>
+                    <th colspan="2">3rd Term</th>
+                    <th colspan="3">Session Summary</th>
+                </tr>
+                <tr>
+                    <th>CA (30)</th><th>Exam (70)</th>
+                    <th>1st</th><th>2nd</th><th>Cum. Avg</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in r.Subjects)
+                {
+                    <tr style="@(s.HasScore ? "" : "color: #94a3b8;")">
+                        <td>@s.Subject</td>
+                        <td>@(s.HasScore ? s.CA.ToString("0.##") : "—")</td>
+                        <td>@(s.HasScore ? s.Exam.ToString("0.##") : "—")</td>
+                        <td>@(s.FirstTerm?.ToString("0.##") ?? "—")</td>
+                        <td>@(s.SecondTerm?.ToString("0.##") ?? "—")</td>
+                        <td><strong>@(s.HasScore ? s.CumAverage.ToString("0.##") : "—")</strong></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><strong>Session Total</strong></td>
+                    <td colspan="4"></td>
+                    <td><strong>@r.Total.ToString("0.##")</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+        <p class="rc-note">
+            The 3rd term report aggregates all three terms. The cumulative average is the mean of the
+            terms recorded for each subject.
+        </p>
+    }
+    else
+    {
+        <table class="rc-table">
+            <thead>
+                <tr>
+                    <th>Subject</th><th>CA (30)</th><th>Exam (70)</th>
+                    <th>Total (100)</th><th>Grade</th><th>Remark</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in r.Subjects)
+                {
+                    <tr style="@(s.HasScore ? "" : "color: #94a3b8;")">
+                        <td>@s.Subject</td>
+                        <td>@(s.HasScore ? s.CA.ToString("0.##") : "—")</td>
+                        <td>@(s.HasScore ? s.Exam.ToString("0.##") : "—")</td>
+                        <td><strong>@(s.HasScore ? s.Total.ToString("0.##") : "—")</strong></td>
+                        <td><span class="rc-grade">@(s.HasScore ? s.Grade : "-")</span></td>
+                        <td>@(s.HasScore ? s.Remark : "Not offered")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><strong>Total</strong></td>
+                    <td colspan="2"></td>
+                    <td><strong>@r.Total.ToString("0.##")</strong></td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+
+    <div class="rc-summary">
+        <div><span>Total Score</span><strong>@r.Total.ToString("0.##")</strong></div>
+        <div><span>Average</span><strong>@r.Average.ToString("0.##")%</strong></div>
+        <div><span>Position in Class</span><strong>@Grades.Ordinal(r.Position)@(r.ClassSize > 0 ? $" of {r.ClassSize}" : "")</strong></div>
+        <div><span>Grade</span><strong>@(r.Average > 0 ? Grades.Letter(r.Average) : "—")</strong></div>
+    </div>
+
+    <div class="rc-domains">
+        <div>
+            <h4>Affective Domain</h4>
+            <table class="rc-domain">
+                <thead><tr><th>Trait</th><th>Rating</th></tr></thead>
+                <tbody>
+                    @foreach (var (label, rating) in affective)
+                    {
+                        <tr><td>@label</td><td>@Grades.RatingLabel(rating)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div>
+            <h4>Psychomotor Domain</h4>
+            <table class="rc-domain">
+                <thead><tr><th>Trait</th><th>Rating</th></tr></thead>
+                <tbody>
+                    @foreach (var (label, rating) in psychomotor)
+                    {
+                        <tr><td>@label</td><td>@Grades.RatingLabel(rating)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="rc-remarks">
+        <div>
+            <h4>Class Teacher's Remark</h4>
+            <p>@r.TeacherRemark</p>
+        </div>
+        <div>
+            <h4>Proprietor's Remark</h4>
+            <p>@r.ProprietorRemark</p>
+        </div>
+    </div>
+
+    <div class="rc-footer">
+        <div class="rc-sign"><span></span><small>Class Teacher's Signature</small></div>
+        <div class="rc-sign"><span></span><small>Proprietor's Signature</small></div>
+        <div class="rc-stamp">School Stamp</div>
+    </div>
+</div>

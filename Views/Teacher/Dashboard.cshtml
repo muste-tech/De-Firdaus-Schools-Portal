@@ -1,11 +1,12 @@
 @{
     ViewData["Title"] = "Teacher Dashboard";
+    var myClasses = ViewBag.MyClasses as List<string> ?? new List<string>();
 }
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Assigned Class</div>
-        <div class="stat-value">@(ViewBag.AssignedClass ?? "None")</div>
+        <div class="stat-label">My Classes</div>
+        <div class="stat-value">@(myClasses.Count == 0 ? "None" : string.Join(", ", myClasses))</div>
     </div>
     <div class="stat-card">
         <div class="stat-label">Total Students</div>
@@ -15,7 +16,23 @@
         <div class="stat-label">Attendance Today</div>
         <div class="stat-value">@(ViewBag.AlreadyMarked ? "✓ Marked" : "Pending")</div>
     </div>
+    <div class="stat-card">
+        <div class="stat-label">Report Cards</div>
+        <div class="stat-value">@ViewBag.ReportCards</div>
+    </div>
 </div>
+
+@if (myClasses.Count == 0)
+{
+    <div class="card" style="border-left: 4px solid #d4a574;">
+        <h2 class="card-title">No Class Assigned Yet</h2>
+        <p style="color: #8a9bb0; line-height: 1.7;">
+            Your account is not linked to a class, so there is nothing to mark or grade yet.
+            Ask the admin, proprietor or secretary to assign you to a class under
+            <strong>Class Assignments</strong>.
+        </p>
+    </div>
+}
 
 <div class="card">
     <div class="card-header">
@@ -23,7 +40,36 @@
     </div>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
         <a href="/Teacher/MarkAttendance" class="btn btn-primary">Mark Attendance</a>
-        <a href="/Teacher/AttendanceHistory" class="btn btn-primary">View History</a>
-        <a href="/Teacher/Results" class="btn btn-primary">Enter Results</a>
+        <a href="/Teacher/AttendanceHistory" class="btn btn-primary">Attendance Report</a>
+        <a href="/Teacher/ReportCards" class="btn btn-primary">Report Cards</a>
     </div>
 </div>
+
+@if (myClasses.Count > 0)
+{
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">My Classes</h2>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Class</th><th>Roster</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var cls in myClasses)
+                    {
+                        <tr>
+                            <td><strong>@cls</strong></td>
+                            <td>@cls</td>
+                            <td>
+                                <a href="/Teacher/MarkAttendance?className=@Uri.EscapeDataString(cls)" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Attendance</a>
+                                <a href="/Teacher/ReportCards?className=@Uri.EscapeDataString(cls)" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Report Cards</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

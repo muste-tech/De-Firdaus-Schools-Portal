@@ -2,37 +2,150 @@
 @model List<AttendanceRecord>
 
 @{
-    ViewData["Title"] = "My Attendance";
+    ViewData["Title"] = "Attendance";
+    var student  = ViewBag.Student as Student;
+    var terms    = ViewBag.Terms as string[] ?? Terms.All;
+    var selectedTerm = (string?)ViewBag.Term ?? Terms.First;
+    var session  = (string?)ViewBag.Session ?? "";
+    var weeks    = ViewBag.Weeks as List<AttendanceWeek> ?? new List<AttendanceWeek>();
+
+    var present = (int)(ViewBag.Present ?? 0);
+    var late    = (int)(ViewBag.Late ?? 0);
+    var absent  = (int)(ViewBag.Absent ?? 0);
+    var opened  = (int)(ViewBag.DaysOpened ?? 0);
+    var rate    = (decimal)(ViewBag.Rate ?? 0m);
+
+    // Monday..Friday columns for the weekly grid.
+    var dayNames = new[] { "Mon", "Tue", "Wed", "Thu", "Fri" };
+
+    string Badge(string? status) => status switch
+    {
+        "Present" => "badge-success",
+        "Late"    => "badge-warning",
+        "Absent"  => "badge-danger",
+        _         => "badge-blue"
+    };
+    string Mark(string? status) => status switch
+    {
+        "Present" => "✓",
+        "Late"    => "L",
+        "Absent"  => "✗",
+        _         => "·"
+    };
 }
 
+<partial name="_ChildSwitcher" />
+
 <div class="card">
-    <h2 class="card-title">My Attendance</h2>
-    
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
+    <div class="card-header">
+        <h2 class="card-title">Attendance @(student != null ? $"— {student.FirstName} {student.LastName}" : "")</h2>
+        @if (student != null)
+        {
+            <a href="/Student/ReportCard" class="btn btn-gold">View Report Card</a>
+        }
+    </div>
+
+    <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
+        <input type="hidden" name="childId" value="@(student?.Id)" />
+        <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            @foreach (var term in terms)
+            {
+                <option value="@term" selected="@(term == selectedTerm)">@term</option>
+            }
+        </select>
+        <input type="text" name="session" value="@session" placeholder="Session"
+               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
+        <button type="submit" class="btn btn-outline" style="padding: 8px 16px;">Load</button>
+    </form>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 15px; margin-bottom: 22px;">
         <div style="background: #dcfce7; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #166534; font-weight: bold;">@ViewBag.Present</div>
+            <div style="font-size: 1.5rem; color: #166534; font-weight: bold;">@present</div>
             <div style="color: #166534; font-size: 0.9rem;">Present</div>
         </div>
+        <div style="background: #fef3c7; padding: 15px; border-radius: 8px; text-align: center;">
+            <div style="font-size: 1.5rem; color: #92400e; font-weight: bold;">@late</div>
+            <div style="color: #92400e; font-size: 0.9rem;">Late</div>
+        </div>
         <div style="background: #fee2e2; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #991b1b; font-weight: bold;">@ViewBag.Absent</div>
+            <div style="font-size: 1.5rem; color: #991b1b; font-weight: bold;">@absent</div>
             <div style="color: #991b1b; font-size: 0.9rem;">Absent</div>
         </div>
-        <div style="background: #fef3c7; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #92400e; font-weight: bold;">@ViewBag.Late</div>
-            <div style="color: #92400e; font-size: 0.9rem;">Late</div>
+        <div style="background: #eff6ff; padding: 15px; border-radius: 8px; text-align: center;">
+            <div style="font-size: 1.5rem; color: #1e40af; font-weight: bold;">@opened</div>
+            <div style="color: #1e40af; font-size: 0.9rem;">Days Marked</div>
+        </div>
+        <div style="background: #f5f3ff; padding: 15px; border-radius: 8px; text-align: center;">
+            <div style="font-size: 1.5rem; color: #5b21b6; font-weight: bold;">@rate%</div>
+            <div style="color: #5b21b6; font-size: 0.9rem;">Attendance Rate</div>
         </div>
     </div>
 
-    @if (Model?.Count > 0)
+    @if (weeks.Count == 0)
     {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">
+            No attendance recorded for @selectedTerm @session yet.
+        </p>
+    }
+    else
+    {
+        <h3 style="font-size: 1rem; color: #722f37; margin: 6px 0 10px;">Week by Week</h3>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Status</th>
-                        <th>Term</th>
+                        <th style="min-width: 150px;">Week</th>
+                        @foreach (var d in dayNames)
+                        {
+                            <th style="text-align: center;">@d</th>
+                        }
+                        <th style="text-align: center;">Present</th>
+                        <th style="text-align: center;">Late</th>
+                        <th style="text-align: center;">Absent</th>
+                        <th style="text-align: center;">Rate</th>
                     </tr>
+                </thead>
+                <tbody>
+                    @foreach (var week in weeks)
+                    {
+                        <tr>
+                            <td>
+                                @week.WeekStart.ToString("MMM dd")
+                                <span style="color: #8a9bb0;">– @week.WeekEnd.ToString("MMM dd")</span>
+                            </td>
+                            @for (var offset = 0; offset < 5; offset++)
+                            {
+                                var date = week.WeekStart.AddDays(offset);
+                                week.Days.TryGetValue(date, out var status);
+                                <td style="text-align: center;">
+                                    @if (!string.IsNullOrWhiteSpace(status))
+                                    {
+                                        <span class="badge @Badge(status)" title="@date.ToString("ddd, MMM dd") — @status">@Mark(status)</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #cbd5e1;">·</span>
+                                    }
+                                </td>
+                            }
+                            <td style="text-align: center; color: #166534; font-weight: 600;">@week.Present</td>
+                            <td style="text-align: center; color: #92400e; font-weight: 600;">@week.Late</td>
+                            <td style="text-align: center; color: #991b1b; font-weight: 600;">@week.Absent</td>
+                            <td style="text-align: center; font-weight: 600;">@week.Rate%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p style="margin-top: 12px; color: #8a9bb0; font-size: 0.85rem;">
+            ✓ Present · L Late · ✗ Absent · · Not marked. The same figures are printed on the term's report sheet.
+        </p>
+
+        <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 10px;">Daily Record</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>Status</th><th>Term</th><th>Marked By</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var record in Model)
@@ -40,11 +153,10 @@
                         <tr>
                             <td>@record.Date.ToString("MMM dd, yyyy")</td>
                             <td>
-                                <span class="badge @(record.Status == "Present" ? "badge-success" : record.Status == "Absent" ? "badge-danger" : "badge-warning")">
-                                    @record.Status
-                                </span>
+                                <span class="badge @Badge(record.Status)">@record.Status</span>
                             </td>
                             <td>@record.Term</td>
+                            <td>@record.MarkedBy</td>
                         </tr>
                     }
                 </tbody>

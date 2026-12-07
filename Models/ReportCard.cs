@@ -1,0 +1,55 @@
+namespace DeFirdausPortal.Models
+{
+    /// <summary>
+    /// Teacher's assessment of one student for one term. Subject scores live in
+    /// <see cref="Result"/>; this holds attendance, behaviour, remarks and publication state.
+    /// Position, total and average are calculated at render time so they never go stale.
+    /// </summary>
+    public class ReportCard
+    {
+        public int    Id        { get; set; }
+        public int    StudentId { get; set; }
+        public string ClassName { get; set; } = string.Empty;
+        public string Term      { get; set; } = string.Empty;
+        public string Session   { get; set; } = string.Empty;
+
+        // Attendance for the term, summed once and stored so the sheet never recounts rows.
+        // These are refreshed by AttendanceService whenever attendance is saved.
+        public int DaysSchoolOpened { get; set; }
+        public int DaysPresent      { get; set; }
+        public int DaysLate         { get; set; }
+
+        // Affective domain — rate 1 (poor) to 5 (excellent)
+        public int Punctuality { get; set; } = 3;
+        public int Neatness    { get; set; } = 3;
+        public int Politeness  { get; set; } = 3;
+        public int Honesty     { get; set; } = 3;
+        public int Cooperation { get; set; } = 3;
+        public int Leadership  { get; set; } = 3;
+
+        // Psychomotor domain — rate 1 to 5
+        public int Handwriting   { get; set; } = 3;
+        public int VerbalFluency { get; set; } = 3;
+        public int Sports        { get; set; } = 3;
+        public int Creativity    { get; set; } = 3;
+        public int HandlingTools { get; set; } = 3;
+
+        public string TeacherRemark    { get; set; } = string.Empty;
+        public string ProprietorRemark { get; set; } = string.Empty;
+
+        /// <summary>When true, the student and their parent can see this report card.</summary>
+        public bool IsPublished { get; set; }
+
+        /// <summary>When the student opened this card in the portal (null = not yet seen).</summary>
+        public DateTime? StudentViewedAt { get; set; }
+
+        /// <summary>When a parent opened this card in the portal (null = not yet seen).</summary>
+        public DateTime? ParentViewedAt { get; set; }
+
+        public string    EnteredBy { get; set; } = string.Empty;
+        public DateTime  CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime  UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        public Student? Student { get; set; }
+    }
+}

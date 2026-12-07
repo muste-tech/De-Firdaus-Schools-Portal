@@ -12,7 +12,7 @@ what to set before it is public.
 | The local MySQL database (`DeFirdausPortalDb`) had a **schema from a different version of the app** | App **crashed on startup**: `Table 'admissionapplications' already exists` | The app now creates its schema from its own migration. The stale DB was backed up and rebuilt. |
 | Migration history listed `20260904…_InitialCreate` / `…1`, but the code's migration is `20260611215714_InitialCreate` | EF tried to re-run table creation | Same fix — history and code now match. |
 | 6 views referenced by controllers didn't exist | 500 errors on Create User, Record Salary, Record Expense, Access Denied, and the public Admissions page | Views created. |
-| `ExamSessions` / `PendingQuestions` pages posted to actions that didn't exist | CBT exam creation and question approval were dead | Actions added, plus nav links. |
+| `ExamSessions` / `PendingQuestions` pages posted to actions that didn't exist | CBT exam creation and question approval were dead | Removed with the CBT feature (see §7). |
 | `Receipt` action had no view | 404/500 on printing a receipt | `Receipt.cshtml` added and linked from Payments. |
 | Hard-coded DB password + seeded passwords in `Program.cs` | Secrets in source; no environment override | Read from configuration / environment. |
 | No `.gitignore` — `bin/`, `obj/`, uploads would be committed | Bloated repo, possible secret leak | Added. |
@@ -135,17 +135,18 @@ dotnet publish -c Release -o /var/www/defirdaus
 
 - `/` loads the public site.
 - `/Home/Admissions` loads the application form and a test submission appears in Admin → Applications.
-- Log in as Admin; the dashboard, Users, Notices, CBT Exams, and audit pages all render.
+- Log in as Admin; the dashboard, Users, Notices, Class Assignments, and audit pages all render.
 - Record a payment and open its receipt.
+- Log in as Teacher, open a class, save a report card and mark attendance.
+- Log in as a demo Student and as the demo Parent; both open the same portal, the parent for their child.
 - Change the default passwords.
 
 ---
 
 ## 7. Known gaps (not deployment blockers)
 
-- **CBT exams are partially built.** Teachers can submit questions; Admin can approve them and
-  create sessions. The student exam-taking page is explicitly disabled in `StudentController`
-  ("CBT Exam Temporarily Disabled"). Results are entered manually by teachers.
+- **Online payments are not live.** Fees, report-sheet and salary amounts are recorded manually by
+  the school office. Paystack/Flutterwave checkout is planned; no card processing happens today.
 - **`/Admin/Settings` is display-only** — school details come from `appsettings.json`, not the page.
 - **No teacher self-service for subjects/classes** — assigned when the account is created.
 - **Email is not configured** — MailKit/MimeKit are referenced but unused; there is no password-reset

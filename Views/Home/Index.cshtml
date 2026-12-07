@@ -37,8 +37,7 @@
         .form-group label { display: block; color: var(--text); font-weight: 500; margin-bottom: 8px; }
         .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; font-family: inherit; }
         .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,165,116,0.1); }
-        .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
-        .role-grid label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; transition: all 0.2s; }
+        .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }        .role-grid label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; transition: all 0.2s; }
         .role-grid label:hover { background: var(--cream); border-color: var(--accent); }
         .role-grid input[type="radio"]:checked + label { background: var(--cream); border-color: var(--wine); }
         @@media (max-width: 768px) { .header h1 { font-size: 1.8rem; } .container { padding: 30px 20px; } .role-grid { grid-template-columns: 1fr; } }
@@ -146,6 +145,10 @@
                             <div>
                                 <input type="radio" id="student" name="role" value="Student" />
                                 <label for="student">Student</label>
+                            </div>
+                            <div>
+                                <input type="radio" id="parent" name="role" value="Parent" />
+                                <label for="parent">Parent</label>
                             </div>
                         </div>
                     </div>

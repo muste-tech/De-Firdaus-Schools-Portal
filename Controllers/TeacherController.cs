@@ -1,4 +1,6 @@
+﻿using DeFirdausPortal.Curriculum;
 using DeFirdausPortal.Data;
+using DeFirdausPortal.Helpers;
 using DeFirdausPortal.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,101 +18,529 @@ namespace DeFirdausPortal.Controllers
         public TeacherController(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
         { _db = db; _userManager = userManager; }
 
+        // ---- Helpers ------------------------------------------------
+
+        private async Task<Teacher?> GetTeacherAsync()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return null;
+            return await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id);
+        }
+
+        /// <summary>
+        /// Every class this teacher may work with. Admin/Proprietor assignments come from
+        /// TeacherClasses; a teacher with none falls back to their legacy single AssignedClass.
+        /// </summary>
+        private async Task<List<string>> GetMyClassesAsync(Teacher? teacher)
+        {
+            if (teacher == null) return new List<string>();
+
+            var assigned = await _db.TeacherClasses
+                .Where(c => c.TeacherId == teacher.Id)
+                .Select(c => c.ClassName)
+                .ToListAsync();
+
+            if (assigned.Count == 0 && !string.IsNullOrWhiteSpace(teacher.AssignedClass))
+                assigned.Add(teacher.AssignedClass);
+
+            return assigned.Distinct().OrderBy(c => Array.IndexOf(SchoolClasses.All, c)).ToList();
+        }
+
+        /// <summary>Nigerian academic session runs September to August.</summary>
+        private static string CurrentSession()
+        {
+            var now   = DateTime.Now;
+            var start = now.Month >= 9 ? now.Year : now.Year - 1;
+            return $"{start}/{start + 1}";
+        }
+
+        // ---- Dashboard ----------------------------------------------
+
         public async Task<IActionResult> Dashboard()
         {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
+            var teacher    = await GetTeacherAsync();
+            var myClasses  = await GetMyClassesAsync(teacher);
+
             ViewBag.Teacher       = teacher;
             ViewBag.AssignedClass = teacher?.AssignedClass ?? "";
-            ViewBag.TotalStudents = teacher?.AssignedClass != null ? await _db.Students.CountAsync(s => s.ClassName == teacher.AssignedClass && s.IsActive) : 0;
+            ViewBag.MyClasses     = myClasses;
+            ViewBag.TotalStudents = myClasses.Count == 0 ? 0
+                : await _db.Students.CountAsync(s => myClasses.Contains(s.ClassName) && s.IsActive);
             ViewBag.TodayDate     = DateTime.Today;
-            ViewBag.AlreadyMarked = teacher?.AssignedClass != null && await _db.Attendances.AnyAsync(a => a.ClassName == teacher.AssignedClass && a.Date.Date == DateTime.Today);
+            ViewBag.AlreadyMarked = myClasses.Count > 0 &&
+                await _db.Attendances.AnyAsync(a => myClasses.Contains(a.ClassName) && a.Date.Date == DateTime.Today);
+            ViewBag.ReportCards   = myClasses.Count == 0 ? 0
+                : await _db.ReportCards.CountAsync(r => myClasses.Contains(r.ClassName) && r.Session == CurrentSession());
             return View();
         }
 
-        // ── Attendance ─────────────────────────────────────────────
-        public async Task<IActionResult> MarkAttendance()
+        // ---- Attendance ---------------------------------------------
+
+        /// <summary>
+        /// One row per active student in the chosen class, for the chosen day.
+        /// Anything already saved for that day is pre-selected so it can be corrected.
+        /// </summary>
+        public async Task<IActionResult> MarkAttendance(string? className, string? date)
         {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
-            if (teacher?.AssignedClass == null) { TempData["Error"] = "You have no assigned class."; return RedirectToAction("Dashboard"); }
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            if (myClasses.Count == 0)
+            { TempData["Error"] = "You have no assigned class yet. Ask the admin or proprietor to assign you one."; return RedirectToAction("Dashboard"); }
 
-            var alreadyMarked = await _db.Attendances.AnyAsync(a => a.ClassName == teacher.AssignedClass && a.Date.Date == DateTime.Today);
-            if (alreadyMarked) { TempData["Error"] = "Attendance already marked for today."; return RedirectToAction("Dashboard"); }
+            var selected = !string.IsNullOrWhiteSpace(className) && myClasses.Contains(className)
+                ? className
+                : myClasses[0];
 
-            var students = await _db.Students.Where(s => s.ClassName == teacher.AssignedClass && s.IsActive).OrderBy(s => s.LastName).ToListAsync();
-            ViewBag.Teacher  = teacher;
-            ViewBag.Students = students;
-            ViewBag.Terms    = Terms.All;
-            return View();
+            var day = DateTime.TryParse(date, out var parsed) ? parsed.Date : DateTime.Today;
+
+            var students = await _db.Students
+                .Where(s => s.ClassName == selected && s.IsActive)
+                .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
+                .ToListAsync();
+
+            var saved = await _db.Attendances
+                .Where(a => a.ClassName == selected && a.Date.Date == day)
+                .ToDictionaryAsync(a => a.StudentId, a => a.Status);
+
+            ViewBag.Teacher   = teacher;
+            ViewBag.MyClasses = myClasses;
+            ViewBag.ClassName = selected;
+            ViewBag.Day       = day;
+            ViewBag.Saved     = saved;
+            ViewBag.Terms     = Terms.All;
+            ViewBag.Session   = CurrentSession();
+            ViewBag.AlreadyMarked = saved.Count > 0;
+            return View(students);
         }
 
+        /// <summary>
+        /// Saves the day's attendance. Existing rows for that class/day are replaced, so this
+        /// acts as an upsert and the teacher can correct a mistake. Fields are keyed per student
+        /// (status_{id}) so each row has its own radio group.
+        /// </summary>
         [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> SubmitAttendance(string term, string session, List<int> studentIds, List<string> statuses)
+        public async Task<IActionResult> SubmitAttendance(
+            string className, string term, string session, string day, IFormCollection form)
         {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
-            if (teacher == null) return Unauthorized();
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            if (teacher == null || !myClasses.Contains(className))
+            { TempData["Error"] = "You are not assigned to that class."; return RedirectToAction("Dashboard"); }
 
-            for (int i = 0; i < studentIds.Count; i++)
+            var date = DateTime.TryParse(day, out var parsed) ? parsed.Date : DateTime.Today;
+            if (date > DateTime.Today)
+            { TempData["Error"] = "You cannot mark attendance for a future date."; return RedirectToAction("MarkAttendance", new { className }); }
+
+            var students = await _db.Students
+                .Where(s => s.ClassName == className && s.IsActive)
+                .ToListAsync();
+
+            var existing = await _db.Attendances
+                .Where(a => a.ClassName == className && a.Date.Date == date)
+                .ToListAsync();
+            if (existing.Count > 0) _db.Attendances.RemoveRange(existing);
+
+            var user = await _userManager.GetUserAsync(User);
+            var saved = 0;
+
+            foreach (var student in students)
             {
+                var raw = form[$"status_{student.Id}"].ToString();
+                if (string.IsNullOrWhiteSpace(raw)) continue;           // unmarked: not recorded
+                if (raw != "Present" && raw != "Absent" && raw != "Late") continue;
+
                 _db.Attendances.Add(new AttendanceRecord
                 {
-                    StudentId = studentIds[i], ClassName = teacher.AssignedClass!,
-                    Date = DateTime.Today, Status = statuses[i],
-                    MarkedBy = user!.FullName, Term = term, Session = session
+                    StudentId = student.Id,
+                    ClassName = className,
+                    Date      = date,
+                    WeekStart = AttendanceService.WeekStartFor(date),
+                    Status    = raw,
+                    MarkedBy  = user?.FullName ?? "",
+                    Term      = term,
+                    Session   = session
                 });
+                saved++;
             }
+
             await _db.SaveChangesAsync();
-            TempData["Success"] = "Attendance marked successfully.";
-            return RedirectToAction("Dashboard");
+
+            // Keep the report sheet's term figures in step with the register, so the sheet never
+            // has to count attendance rows when it is opened.
+            if (saved > 0)
+            {
+                foreach (var student in students)
+                {
+                    await AttendanceService.SyncToReportCardAsync(
+                        _db, student.Id, className, term, session);
+                }
+            }
+
+            TempData["Success"] = saved == 0
+                ? "No student was marked, so nothing was saved."
+                : $"Attendance saved for {saved} student{(saved == 1 ? "" : "s")} in {className}.";
+            return RedirectToAction("MarkAttendance", new { className, date = date.ToString("yyyy-MM-dd") });
         }
 
-        public async Task<IActionResult> AttendanceHistory(string? term)
+        // ---- Attendance report --------------------------------------
+
+        /// <summary>
+        /// Per-student attendance for a class in one term: days opened, days present, late,
+        /// absent and rate, plus the most recent week so a teacher can spot a pattern.
+        /// </summary>
+        public async Task<IActionResult> AttendanceHistory(string? className, string? term, string? session)
         {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
-            var q       = _db.Attendances.Include(a => a.Student).Where(a => a.ClassName == teacher!.AssignedClass);
-            if (!string.IsNullOrWhiteSpace(term)) q = q.Where(a => a.Term == term);
-            ViewBag.Terms   = Terms.All;
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            var selected  = !string.IsNullOrWhiteSpace(className) && myClasses.Contains(className)
+                ? className : myClasses.FirstOrDefault();
+
+            var selectedTerm    = Terms.All.Contains(term ?? "") ? term! : Terms.Third;
+            var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
+
+            if (selected == null)
+            {
+                ViewBag.Lesson = "You have no assigned class yet.";
+                ViewBag.Teacher = teacher;
+                ViewBag.MyClasses = myClasses;
+                ViewBag.Terms = Terms.All;
+                return View(new List<AttendanceRecord>());
+            }
+
+            var students = await _db.Students
+                .Where(s => s.ClassName == selected && s.IsActive)
+                .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
+                .ToListAsync();
+
+            var ids = students.Select(s => s.Id).ToList();
+
+            // One query for the term's rows; the per-student figures are summed in memory.
+            var records = await _db.Attendances
+                .Where(a => ids.Contains(a.StudentId) && a.Term == selectedTerm && a.Session == selectedSession)
+                .OrderByDescending(a => a.Date)
+                .ToListAsync();
+
+            var summaries = students.Select(s =>
+            {
+                var mine = records.Where(r => r.StudentId == s.Id).ToList();
+                return new
+                {
+                    Student = s,
+                    Opened  = mine.Count,
+                    Present = mine.Count(r => r.Status == "Present"),
+                    Late    = mine.Count(r => r.Status == "Late"),
+                    Absent  = mine.Count(r => r.Status == "Absent"),
+                    Rate    = mine.Count == 0
+                        ? 0
+                        : Math.Round(mine.Count(r => r.CountsAsPresent) * 100m / mine.Count, 1),
+                    LastWeek = mine
+                        .GroupBy(r => r.WeekStart == default ? AttendanceService.WeekStartFor(r.Date) : r.WeekStart)
+                        .OrderByDescending(g => g.Key)
+                        .Select(g => new { Week = g.Key, Present = g.Count(x => x.CountsAsPresent), Total = g.Count() })
+                        .FirstOrDefault()
+                };
+            }).OrderByDescending(x => x.Rate).ToList();
+
+            ViewBag.Summary     = summaries;
+            ViewBag.Teacher     = teacher;
+            ViewBag.MyClasses   = myClasses;
+            ViewBag.ClassName   = selected;
+            ViewBag.Term        = selectedTerm;
+            ViewBag.Session     = selectedSession;
+            ViewBag.Terms       = Terms.All;
+            ViewBag.Records     = records;
+            return View(records);
+        }
+
+        // ---- Report card entry --------------------------------------
+
+        /// <summary>
+        /// Class list for one term. Each row shows how many subjects are scored, the total,
+        /// whether the card is a draft or published, and whether the student/parent has opened it.
+        /// </summary>
+        public async Task<IActionResult> ReportCards(string? className, string? term, string? session)
+        {
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            if (myClasses.Count == 0)
+            { TempData["Error"] = "You have no assigned class yet."; return RedirectToAction("Dashboard"); }
+
+            var selected = !string.IsNullOrWhiteSpace(className) && myClasses.Contains(className)
+                ? className : myClasses[0];
+            var selectedTerm    = Terms.All.Contains(term ?? "") ? term! : Terms.First;
+            var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
+
+            var students = await _db.Students
+                .Where(s => s.ClassName == selected && s.IsActive)
+                .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
+                .ToListAsync();
+
+            var ids = students.Select(s => s.Id).ToList();
+
+            var results = await _db.Results
+                .Where(r => ids.Contains(r.StudentId) && r.Term == selectedTerm && r.Session == selectedSession)
+                .ToListAsync();
+
+            var cards = await _db.ReportCards
+                .Where(c => ids.Contains(c.StudentId) && c.Term == selectedTerm && c.Session == selectedSession)
+                .ToListAsync();
+
+            var rows = students.Select(s =>
+            {
+                var mine  = results.Where(r => r.StudentId == s.Id).ToList();
+                var total = mine.Sum(r => r.Total);
+                return new
+                {
+                    Student  = s,
+                    Subjects = mine.Count,
+                    Total    = total,
+                    Average  = mine.Count == 0 ? 0 : Math.Round(total / mine.Count, 2),
+                    Card     = cards.FirstOrDefault(c => c.StudentId == s.Id)
+                };
+            }).ToList();
+
+            ViewBag.Teacher      = teacher;
+            ViewBag.MyClasses    = myClasses;
+            ViewBag.ClassName    = selected;
+            ViewBag.Term         = selectedTerm;
+            ViewBag.Session      = selectedSession;
+            ViewBag.Terms        = Terms.All;
+            ViewBag.SubjectCount = CurriculumCatalog.SubjectsFor(selected).Length;
+            return View(rows);
+        }
+
+        /// <summary>Entry form for one student: every subject in the class curriculum plus behaviour.</summary>
+        public async Task<IActionResult> EnterReportCard(int studentId, string? term, string? session)
+        {
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+
+            var student = await _db.Students.FindAsync(studentId);
+            if (student == null || teacher == null || !myClasses.Contains(student.ClassName))
+            { TempData["Error"] = "That student is not in one of your classes."; return RedirectToAction("ReportCards"); }
+
+            var selectedTerm    = Terms.All.Contains(term ?? "") ? term! : Terms.First;
+            var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
+
+            var subjects = await SubjectCatalog.ForStudentAsync(_db, student);
+
+            var results = await _db.Results
+                .Where(r => r.StudentId == studentId && r.Term == selectedTerm && r.Session == selectedSession)
+                .ToListAsync();
+
+            var card = await _db.ReportCards.FirstOrDefaultAsync(c =>
+                c.StudentId == studentId && c.Term == selectedTerm && c.Session == selectedSession);
+
+            var rows = ReportCardBuilder.BuildSubjects(subjects, results, selectedTerm, selectedSession);
+
             ViewBag.Teacher = teacher;
-            return View(await q.OrderByDescending(a => a.Date).ToListAsync());
+            ViewBag.Student = student;
+            ViewBag.Term    = selectedTerm;
+            ViewBag.Session = selectedSession;
+            ViewBag.Terms   = Terms.All;
+            ViewBag.Card    = card;
+            return View(rows);
         }
 
-        // ── Results (Primary) ──────────────────────────────────────
-        public async Task<IActionResult> Results(string? term, string? subject)
-        {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
-            if (teacher?.AssignedClass != null && SchoolClasses.IsSecondary(teacher.AssignedClass))
-            { TempData["Info"] = "Secondary results are handled via CBT."; return RedirectToAction("Dashboard"); }
-
-            var students = await _db.Students.Where(s => s.ClassName == teacher!.AssignedClass && s.IsActive).ToListAsync();
-            ViewBag.Students = students;
-            ViewBag.Teacher  = teacher;
-            ViewBag.Terms    = Terms.All;
-            return View();
-        }
-
+        /// <summary>
+        /// Saves subject scores (CA out of 30, Exam out of 70) and the behaviour/attendance
+        /// assessment. Blank subject rows are skipped. Automatic remarks are filled in when the
+        /// teacher leaves them blank.
+        /// </summary>
         [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveResult(int studentId, string subject, string term, string session, decimal ca1, decimal ca2, decimal exam)
+        public async Task<IActionResult> SaveReportCard(
+            int studentId, string term, string session,
+            int daysSchoolOpened, int daysPresent,
+            int punctuality, int neatness, int politeness, int honesty, int cooperation, int leadership,
+            int handwriting, int verbalFluency, int sports, int creativity, int handlingTools,
+            string? teacherRemark, string? proprietorRemark,
+            IFormCollection form)
         {
-            var user    = await _userManager.GetUserAsync(User);
-            var teacher = await _db.Teachers.FirstOrDefaultAsync(t => t.UserId == user!.Id);
-            var total   = ca1 + ca2 + exam;
-            var grade   = total >= 70 ? "A" : total >= 60 ? "B" : total >= 50 ? "C" : total >= 45 ? "D" : total >= 40 ? "E" : "F";
-            var remark  = total >= 70 ? "Excellent" : total >= 60 ? "Very Good" : total >= 50 ? "Good" : total >= 40 ? "Pass" : "Fail";
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            var student   = await _db.Students.FindAsync(studentId);
 
-            var existing = await _db.Results.FirstOrDefaultAsync(r => r.StudentId == studentId && r.Subject == subject && r.Term == term && r.Session == session);
-            if (existing != null)
-            { existing.CA1 = ca1; existing.CA2 = ca2; existing.Exam = exam; existing.Total = total; existing.Grade = grade; existing.Remark = remark; }
+            if (student == null || teacher == null || !myClasses.Contains(student.ClassName))
+            { TempData["Error"] = "That student is not in one of your classes."; return RedirectToAction("ReportCards"); }
+
+            if (!Terms.All.Contains(term))
+            { TempData["Error"] = "Invalid term."; return RedirectToAction("EnterReportCard", new { studentId }); }
+
+            var user = await _userManager.GetUserAsync(User);
+
+            // Only subjects this student actually offers can be scored.
+            var offered = await SubjectCatalog.ForStudentAsync(_db, student);
+
+            foreach (var subject in offered)
+            {
+                var caRaw   = form[$"ca_{subject.Name}"].ToString();
+                var examRaw = form[$"exam_{subject.Name}"].ToString();
+
+                // Blank row = subject not scored this term; skip it.
+                if (string.IsNullOrWhiteSpace(caRaw) && string.IsNullOrWhiteSpace(examRaw))
+                    continue;
+
+                if (!decimal.TryParse(caRaw,   out var ca))   ca   = 0;
+                if (!decimal.TryParse(examRaw, out var exam)) exam = 0;
+
+                ca   = Math.Clamp(ca,   0, 30);
+                exam = Math.Clamp(exam, 0, 70);
+
+                var total  = ca + exam;
+                var grade  = Grades.Letter(total);
+                var remark = Grades.SubjectRemark(total);
+
+                // The student's offer row is what ties a score to a subject they take.
+                var enrolment = await _db.StudentSubjects
+                    .FirstOrDefaultAsync(ss => ss.StudentId == studentId && ss.SubjectId == subject.Id);
+
+                if (enrolment == null && subject.Id != 0)
+                {
+                    enrolment = new StudentSubject { StudentId = studentId, SubjectId = subject.Id, IsActive = true };
+                    _db.StudentSubjects.Add(enrolment);
+                    await _db.SaveChangesAsync();
+                }
+
+                var existing = await _db.Results.FirstOrDefaultAsync(r =>
+                    r.StudentId == studentId && r.Subject == subject.Name && r.Term == term && r.Session == session);
+
+                if (existing != null)
+                {
+                    existing.CA = ca; existing.Exam = exam;
+                    existing.Total = total; existing.Grade = grade; existing.Remark = remark;
+                    existing.StudentSubjectId = enrolment?.Id ?? existing.StudentSubjectId;
+                    existing.EnteredBy = user?.FullName ?? existing.EnteredBy;
+                }
+                else
+                {
+                    _db.Results.Add(new Result
+                    {
+                        StudentId        = studentId,
+                        StudentSubjectId = enrolment?.Id,
+                        Subject          = subject.Name,
+                        ClassName        = student.ClassName,
+                        Term             = term,
+                        Session          = session,
+                        CA               = ca,
+                        Exam             = exam,
+                        Total            = total,
+                        Grade            = grade,
+                        Remark           = remark,
+                        EnteredBy        = user?.FullName ?? ""
+                    });
+                }
+            }
+
+            var card = await _db.ReportCards.FirstOrDefaultAsync(c =>
+                c.StudentId == studentId && c.Term == term && c.Session == session);
+
+            if (card == null)
+            {
+                card = new ReportCard { StudentId = studentId, Term = term, Session = session };
+                _db.ReportCards.Add(card);
+            }
+
+            card.ClassName = student.ClassName;
+
+            card.Punctuality   = Math.Clamp(punctuality, 1, 5);
+            card.Neatness      = Math.Clamp(neatness, 1, 5);
+            card.Politeness    = Math.Clamp(politeness, 1, 5);
+            card.Honesty       = Math.Clamp(honesty, 1, 5);
+            card.Cooperation   = Math.Clamp(cooperation, 1, 5);
+            card.Leadership    = Math.Clamp(leadership, 1, 5);
+            card.Handwriting   = Math.Clamp(handwriting, 1, 5);
+            card.VerbalFluency = Math.Clamp(verbalFluency, 1, 5);
+            card.Sports        = Math.Clamp(sports, 1, 5);
+            card.Creativity    = Math.Clamp(creativity, 1, 5);
+            card.HandlingTools = Math.Clamp(handlingTools, 1, 5);
+            card.EnteredBy     = user?.FullName ?? "";
+            card.UpdatedAt     = DateTime.UtcNow;
+
+            // Attendance on the sheet comes from the daily records when they exist, so the
+            // teacher cannot accidentally type figures that disagree with the register.
+            var markedDays = await _db.Attendances.CountAsync(a =>
+                a.StudentId == studentId && a.Term == term && a.Session == session);
+
+            if (markedDays > 0)
+            {
+                var summary = await AttendanceService.SummariseAsync(_db, studentId, term, session);
+                card.DaysSchoolOpened = summary.DaysOpened;
+                card.DaysPresent      = summary.DaysPresent;
+                card.DaysLate         = summary.DaysLate;
+            }
             else
-            { _db.Results.Add(new Result { StudentId = studentId, Subject = subject, ClassName = teacher!.AssignedClass!, Term = term, Session = session, CA1 = ca1, CA2 = ca2, Exam = exam, Total = total, Grade = grade, Remark = remark, EnteredBy = user!.FullName }); }
+            {
+                // No register for this term yet — fall back to what the teacher typed.
+                card.DaysSchoolOpened = Math.Max(0, daysSchoolOpened);
+                card.DaysPresent      = Math.Clamp(daysPresent, 0, Math.Max(daysSchoolOpened, daysPresent));
+                card.DaysLate         = 0;
+            }
+
+            // Automatic remarks from this term's average; typed text wins.
+            var termResults = await _db.Results
+                .Where(r => r.StudentId == studentId && r.Term == term && r.Session == session)
+                .ToListAsync();
+
+            // Include rows added in this request that EF has not counted yet.
+            var pending = _db.ChangeTracker.Entries<Result>()
+                .Where(e => e.State == EntityState.Added &&
+                            e.Entity.StudentId == studentId && e.Entity.Term == term && e.Entity.Session == session)
+                .Select(e => e.Entity).ToList();
+            termResults.AddRange(pending);
+
+            var average = termResults.Count == 0
+                ? 0
+                : Math.Round(termResults.Sum(r => r.Total) / termResults.Count, 2);
+
+            card.TeacherRemark = string.IsNullOrWhiteSpace(teacherRemark)
+                ? Grades.AutoTeacherRemark(average, student.FirstName)
+                : teacherRemark!.Trim();
+
+            card.ProprietorRemark = string.IsNullOrWhiteSpace(proprietorRemark)
+                ? Grades.AutoProprietorRemark(average)
+                : proprietorRemark!.Trim();
 
             await _db.SaveChangesAsync();
-            TempData["Success"] = "Result saved.";
-            return RedirectToAction("Results");
+
+            TempData["Success"] = $"Report card saved for {student.FirstName} {student.LastName} ({term}).";
+            return RedirectToAction("EnterReportCard", new { studentId, term, session });
         }
 
+        /// <summary>Publish / unpublish a card so students and parents can or cannot see it.</summary>
+        [HttpPost][ValidateAntiForgeryToken]
+        public async Task<IActionResult> TogglePublish(int id)
+        {
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            var card      = await _db.ReportCards.Include(c => c.Student).FirstOrDefaultAsync(c => c.Id == id);
+            if (card == null || !myClasses.Contains(card.ClassName)) return NotFound();
+
+            card.IsPublished = !card.IsPublished;
+            card.UpdatedAt   = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = card.IsPublished
+                ? "Report card published. The student and parent can now see it."
+                : "Report card unpublished.";
+
+            return RedirectToAction("EnterReportCard", new
+            { studentId = card.StudentId, term = card.Term, session = card.Session });
+        }
+
+        /// <summary>The printable report card, built from saved scores.</summary>
+        public async Task<IActionResult> ViewReportCard(int studentId, string? term, string? session)
+        {
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            var student   = await _db.Students.FindAsync(studentId);
+            if (student == null || teacher == null || !myClasses.Contains(student.ClassName))
+            { TempData["Error"] = "That student is not in one of your classes."; return RedirectToAction("ReportCards"); }
+
+            var selectedTerm    = Terms.All.Contains(term ?? "") ? term! : Terms.First;
+            var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
+
+            var card = await ReportCardAssembler.BuildAsync(_db, student, selectedTerm, selectedSession);
+            return View("~/Views/ReportCard/Print.cshtml", card);
+        }
     }
 }

@@ -60,7 +60,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var log in ViewBag.RecentLogins.Take(10))
+                    @foreach (var log in (System.Collections.Generic.List<DeFirdausPortal.Models.LoginAudit>)ViewBag.RecentLogins)
                     {
                         <tr>
                             <td>@log.UserName</td>

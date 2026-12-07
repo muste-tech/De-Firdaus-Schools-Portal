@@ -1,0 +1,89 @@
+@using DeFirdausPortal.Models
+@{
+    ViewData["Title"] = "Create Account";
+    var allowed = ViewBag.AllowedRoles as List<string> ?? new List<string>();
+    var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
+    var firstRole = allowed.FirstOrDefault() ?? Roles.Teacher;
+}
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-header">
+        <h2 class="card-title">Create Account</h2>
+        <a href="/Users/Index" class="btn btn-outline">← Back to Users</a>
+    </div>
+
+    <p style="color: #8a9bb0; font-size: 0.88rem; margin-bottom: 18px;">
+        Admin, Proprietor and Secretary are offered only while that slot is empty — the school
+        has exactly one of each. Students get an auto-generated password.
+    </p>
+
+    <form method="post" asp-action="Create">
+        @Html.AntiForgeryToken()
+
+        <div style="margin-bottom: 15px;">
+            <label>Full Name</label>
+            <input type="text" name="fullName" required
+                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Email</label>
+            <input type="email" name="email" required
+                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Phone (optional)</label>
+            <input type="text" name="phone"
+                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Role</label>
+            <select name="role" id="roleSelect" required onchange="toggleFields()"
+                    style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                @foreach (var role in allowed)
+                {
+                    <option value="@role" selected="@(role == firstRole)">@role</option>
+                }
+            </select>
+            @if (allowed.Count == 0)
+            {
+                <small style="color: #991b1b;">All roles already have an account.</small>
+            }
+        </div>
+
+        <div id="passwordField" style="margin-bottom: 15px;">
+            <label>Password</label>
+            <input type="password" name="password" minlength="6"
+                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+            <small style="color: #64748b;">Leave blank to generate a strong password and display it once.</small>
+        </div>
+
+        <div id="classField" style="margin-bottom: 15px; display: none;">
+            <label>Class (students)</label>
+            <select name="className" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                @foreach (var cls in classes)
+                {
+                    <option value="@cls">@cls</option>
+                }
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-gold" disabled="@(allowed.Count == 0)">Create Account</button>
+            <a href="/Users/Index" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleFields() {
+            var role = document.getElementById('roleSelect').value;
+            document.getElementById('passwordField').style.display = role === 'Student' ? 'none' : 'block';
+            document.getElementById('classField').style.display    = role === 'Student' ? 'block' : 'none';
+        }
+        document.addEventListener('DOMContentLoaded', toggleFields);
+    </script>
+}

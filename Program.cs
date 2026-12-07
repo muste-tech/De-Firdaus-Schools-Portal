@@ -53,9 +53,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // 2. Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    options.Password.RequiredLength         = 6;
+    // The demo password ("demo1234!") is only available outside Development builds,
+    // so the relaxed rule below never applies to a real deployment.
+    var demoMode = builder.Environment.IsDevelopment();
+
+    options.Password.RequiredLength         = demoMode ? 8 : 6;
     options.Password.RequireDigit           = true;
-    options.Password.RequireUppercase       = true;
+    options.Password.RequireUppercase       = !demoMode;
+    options.Password.RequireLowercase       = true;
     options.Password.RequireNonAlphanumeric = false;
     options.Lockout.DefaultLockoutTimeSpan  = TimeSpan.FromMinutes(10);
     options.Lockout.MaxFailedAccessAttempts = 5;
@@ -125,7 +130,7 @@ if (runMigrations || seedData)
 
         if (seedData)
         {
-            string[] roles = { Roles.Admin, Roles.Proprietor, Roles.Secretary, Roles.Teacher, Roles.Student };
+            string[] roles = { Roles.Admin, Roles.Proprietor, Roles.Secretary, Roles.Teacher, Roles.Student, Roles.Parent };
             foreach (var role in roles)
                 if (!await roleManager.RoleExistsAsync(role))
                     await roleManager.CreateAsync(new IdentityRole(role));
@@ -141,6 +146,19 @@ if (runMigrations || seedData)
                 builder.Configuration["Seed:ProprietorEmail"] ?? "proprietor@defirdausschool.edu.ng",
                 builder.Configuration["Seed:ProprietorPassword"],
                 builder.Configuration["Seed:ProprietorName"] ?? "Alhaji Abdullahi Musa Al-Firdaus");
+
+            // Every class's curriculum becomes Subject rows, and each active student is enrolled
+            // in their class's subjects, so scores always point at a subject the student offers.
+            await SubjectCatalog.SyncAsync(db, logger);
+
+            // Demo accounts + sample class data, for reviewing every page locally.
+            // Disable with Demo:Seed=false, or it never runs outside Development.
+            if (builder.Environment.IsDevelopment() &&
+                builder.Configuration.GetValue("Demo:Seed", true))
+            {
+                await DemoDataSeeder.SeedAsync(db, userManager, logger);
+                await SubjectCatalog.SyncAsync(db, logger);
+            }
         }
     }
     catch (Exception ex)
