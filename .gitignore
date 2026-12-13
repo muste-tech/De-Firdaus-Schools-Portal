@@ -19,3 +19,6 @@ appsettings.*.local.json
 # OS noise
 Thumbs.db
 .DS_Store
+
+# Runtime data-protection keys (encrypt auth cookies). Machine-specific, never commit.
+App_Data/

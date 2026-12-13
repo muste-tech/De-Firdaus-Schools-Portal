@@ -166,7 +166,8 @@ namespace DeFirdausPortal.Controllers
             await _db.SaveChangesAsync();
 
             // Keep the report sheet's term figures in step with the register, so the sheet never
-            // has to count attendance rows when it is opened.
+            // has to count attendance rows when it is opened. Signed/published sheets are
+            // locked (see ReportCard.IsLocked) and are not rewritten.
             if (saved > 0)
             {
                 foreach (var student in students)
@@ -322,16 +323,42 @@ namespace DeFirdausPortal.Controllers
             var selectedTerm    = Terms.All.Contains(term ?? "") ? term! : Terms.First;
             var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
 
-            var subjects = await SubjectCatalog.ForStudentAsync(_db, student);
+            // The picker is built over the FULL curriculum for this student's class,
+            // ticked for the subjects they already offer — plus anything already scored
+            // this term, which stays offered even if it was unticked by mistake.
+            var fullCurriculum = await SubjectCatalog.FullCurriculumForAsync(_db, student);
+            var currentlyOffered = await SubjectCatalog.ForStudentAsync(_db, student);
+            var offeredNames = new HashSet<string>(
+                currentlyOffered.Select(s => s.Name), StringComparer.OrdinalIgnoreCase);
 
             var results = await _db.Results
                 .Where(r => r.StudentId == studentId && r.Term == selectedTerm && r.Session == selectedSession)
                 .ToListAsync();
 
+            var scoredNames = new HashSet<string>(results.Select(r => r.Subject), StringComparer.OrdinalIgnoreCase);
+            foreach (var n in scoredNames) offeredNames.Add(n);
+
+            // Keep any scored subject that isn't in the curriculum file on the card too.
+            var pickerSubjects = fullCurriculum
+                .Concat(currentlyOffered.Where(s => !fullCurriculum.Any(f => string.Equals(f.Name, s.Name, StringComparison.OrdinalIgnoreCase))))
+                .ToList();
+
             var card = await _db.ReportCards.FirstOrDefaultAsync(c =>
                 c.StudentId == studentId && c.Term == selectedTerm && c.Session == selectedSession);
 
-            var rows = ReportCardBuilder.BuildSubjects(subjects, results, selectedTerm, selectedSession);
+            var rows = ReportCardBuilder.BuildSubjects(pickerSubjects, results, selectedTerm, selectedSession);
+            foreach (var row in rows)
+                row.IsOffered = offeredNames.Contains(row.Subject) || scoredNames.Contains(row.Subject);
+
+            ViewBag.FullSubjectCount = pickerSubjects.Count;
+            ViewBag.OfferedCount = rows.Count(r => r.IsOffered);
+
+            // For SS students, group the picker by arm so the teacher sees exactly
+            // what Science/Arts/Commercial each offer. Groups are pre-ticked from
+            // the student's own arm (see the ticking above).
+            ViewBag.IsSeniorSecondary = SchoolClasses.IsSeniorSecondary(student.ClassName);
+            ViewBag.StudentArm = student.Arm;
+            ViewBag.SubjectGroup = new Func<string, string>(name => SeniorSecondarySubjects.GroupOf(name));
 
             ViewBag.Teacher = teacher;
             ViewBag.Student = student;
@@ -366,10 +393,40 @@ namespace DeFirdausPortal.Controllers
             if (!Terms.All.Contains(term))
             { TempData["Error"] = "Invalid term."; return RedirectToAction("EnterReportCard", new { studentId }); }
 
+            // Locked-sheet guard: once the teacher (or proprietor) has signed, or the
+            // card is published, nothing on the sheet may change. This is what makes
+            // the signatures meaningful — a signed sheet is the sheet that was checked.
+            var existingCard = await _db.ReportCards.FirstOrDefaultAsync(c =>
+                c.StudentId == studentId && c.Term == term && c.Session == session);
+            if (existingCard != null && existingCard.IsLocked)
+            {
+                TempData["Error"] = existingCard.IsPublished
+                    ? "This report card is published and locked. Unpublish it before making changes."
+                    : "This report card has been signed and is locked. It can no longer be edited.";
+                return RedirectToAction("EnterReportCard", new { studentId, term, session });
+            }
+
             var user = await _userManager.GetUserAsync(User);
 
-            // Only subjects this student actually offers can be scored.
-            var offered = await SubjectCatalog.ForStudentAsync(_db, student);
+            // The teacher picks, from the full class curriculum, the subjects this
+            // student is offering on this card. Tick = offered. Anything already
+            // scored this term is kept offered even if unticked, so saving the
+            // picker can never orphan an existing score.
+            var picked = form["offeredSubjects"].ToString()
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var alreadyScored = await _db.Results
+                .Where(r => r.StudentId == studentId && r.Term == term && r.Session == session && r.Total > 0)
+                .Select(r => r.Subject).Distinct().ToListAsync();
+            var effectiveOffered = picked.Concat(alreadyScored).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+            var fullCurriculum = await SubjectCatalog.FullCurriculumForAsync(_db, student);
+            var offered = fullCurriculum
+                .Where(s => effectiveOffered.Any(n => string.Equals(n, s.Name, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            // Persist the choice (inactive rows keep their history), unless the sheet
+            // is locked — locked sheets were already rejected above.
+            await SubjectCatalog.SetOfferedSubjectsAsync(_db, studentId, student.ClassName, effectiveOffered);
 
             foreach (var subject in offered)
             {
@@ -496,9 +553,15 @@ namespace DeFirdausPortal.Controllers
                 ? Grades.AutoTeacherRemark(average, student.FirstName)
                 : teacherRemark!.Trim();
 
-            card.ProprietorRemark = string.IsNullOrWhiteSpace(proprietorRemark)
-                ? Grades.AutoProprietorRemark(average)
-                : proprietorRemark!.Trim();
+            // The proprietor's remark is the proprietor's words, not the teacher's.
+            // A teacher may only set it while the card is still an unsigned draft;
+            // once the proprietor has countersigned, their remark is preserved verbatim
+            // (the guard above already blocks edits in that state, so this is belt-and-braces).
+            card.ProprietorRemark = card.IsProprietorSigned && !string.IsNullOrWhiteSpace(card.ProprietorRemark)
+                ? card.ProprietorRemark
+                : (string.IsNullOrWhiteSpace(proprietorRemark)
+                    ? Grades.AutoProprietorRemark(average)
+                    : proprietorRemark!.Trim());
 
             await _db.SaveChangesAsync();
 
@@ -506,7 +569,38 @@ namespace DeFirdausPortal.Controllers
             return RedirectToAction("EnterReportCard", new { studentId, term, session });
         }
 
-        /// <summary>Publish / unpublish a card so students and parents can or cannot see it.</summary>
+        /// <summary>
+        /// The teacher signs the sheet. Signing is what lets the card be published, so a sheet
+        /// with no teacher signature can never reach a student. Only this class's teacher may
+        /// sign, and only while the card is unpublished.
+        /// </summary>
+        [HttpPost][ValidateAntiForgeryToken]
+        public async Task<IActionResult> SignReportCard(int id)
+        {
+            var teacher   = await GetTeacherAsync();
+            var myClasses = await GetMyClassesAsync(teacher);
+            var card      = await _db.ReportCards.FirstOrDefaultAsync(c => c.Id == id);
+
+            if (card == null || !myClasses.Contains(card.ClassName))
+            { TempData["Error"] = "That report card is not in one of your classes."; return RedirectToAction("ReportCards"); }
+
+            if (card.IsPublished)
+            { TempData["Error"] = "Unpublish the card before changing its signature."; return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session }); }
+
+            var me = await _userManager.GetUserAsync(User);
+            card.TeacherSignature = string.IsNullOrWhiteSpace(me?.FullName) ? "Class Teacher" : me!.FullName;
+            card.TeacherSignedAt  = DateTime.UtcNow;
+            card.UpdatedAt        = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = "Report card signed. You can publish it now.";
+            return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session });
+        }
+
+        /// <summary>
+        /// Publish / unpublish a card. Publishing requires the teacher's signature and the
+        /// proprietor's countersignature, which is what the school asks for on every sheet.
+        /// </summary>
         [HttpPost][ValidateAntiForgeryToken]
         public async Task<IActionResult> TogglePublish(int id)
         {
@@ -515,12 +609,20 @@ namespace DeFirdausPortal.Controllers
             var card      = await _db.ReportCards.Include(c => c.Student).FirstOrDefaultAsync(c => c.Id == id);
             if (card == null || !myClasses.Contains(card.ClassName)) return NotFound();
 
+            if (!card.IsPublished && (!card.IsTeacherSigned || !card.IsProprietorSigned))
+            {
+                TempData["Error"] = !card.IsTeacherSigned
+                    ? "Sign the report card before publishing it."
+                    : "The proprietor must countersign the report card before it can be published.";
+                return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session });
+            }
+
             card.IsPublished = !card.IsPublished;
             card.UpdatedAt   = DateTime.UtcNow;
             await _db.SaveChangesAsync();
 
             TempData["Success"] = card.IsPublished
-                ? "Report card published. The student and parent can now see it."
+                ? "Report card published. The student can now see it."
                 : "Report card unpublished.";
 
             return RedirectToAction("EnterReportCard", new

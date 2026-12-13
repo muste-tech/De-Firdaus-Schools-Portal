@@ -1,5 +1,7 @@
 using DeFirdausPortal.Data;
+using DeFirdausPortal.Helpers;
 using DeFirdausPortal.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,74 +10,64 @@ namespace DeFirdausPortal.Controllers
     public class HomeController : Controller
     {
         private readonly ApplicationDbContext _db;
-        public HomeController(ApplicationDbContext db) => _db = db;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _env;
 
-        public IActionResult Index()
+        public HomeController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
+        {
+            _db = db;
+            _userManager = userManager;
+            _env = env;
+        }
+
+        public async Task<IActionResult> Index()
         {
             if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Dashboard");
+
+            if (_env.IsDevelopment())
+                ViewBag.DemoAccounts = await DemoAccountsAsync();
+
             return View();
         }
 
-        public IActionResult Admissions() => View();
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SubmitApplication(AdmissionApplication model, IFormFile? proofFile)
+        /// <summary>
+        /// Development helper: the demo accounts that exist right now, with the shared demo
+        /// password, so each portal (staff, teacher, student) can be tried quickly.
+        /// Never listed outside Development, and only real rows are shown.
+        /// </summary>
+        private async Task<List<(string Role, string Email, string Name, string Password)>> DemoAccountsAsync()
         {
-            try
-            {
-                var count = await _db.AdmissionApplications.CountAsync();
-                model.ApplicationNo = $"DFES-APP-{DateTime.Now.Year}-{(count + 1):D4}";
-                model.AppliedAt     = DateTime.UtcNow;
-                model.Status        = model.PaymentMethod == "BankTransfer" ? "Pending" : "Pending";
+            const string demoDomain = "@demo.defirdaus.local";
 
-                if (proofFile != null && proofFile.Length > 0)
-                {
-                    var uploads = Path.Combine("wwwroot", "uploads", "proofs");
-                    Directory.CreateDirectory(uploads);
-                    var fileName = $"{model.ApplicationNo}_{Path.GetFileName(proofFile.FileName)}";
-                    var filePath = Path.Combine(uploads, fileName);
-                    using var stream = new FileStream(filePath, FileMode.Create);
-                    await proofFile.CopyToAsync(stream);
-                    model.ProofOfPayment = $"/uploads/proofs/{fileName}";
-                }
+            var users = await _userManager.Users
+                .Where(u => u.Email != null && u.Email.EndsWith(demoDomain) && u.IsActive)
+                .OrderBy(u => u.Role).ThenBy(u => u.Email)
+                .ToListAsync();
 
-                _db.AdmissionApplications.Add(model);
-                await _db.SaveChangesAsync();
+            var order = new[] { Roles.Secretary, Roles.Teacher, Roles.Student };
 
-                TempData["Success"] = $"Application submitted! Your Application No is: {model.ApplicationNo}. Keep this for reference.";
-                return RedirectToAction("Admissions");
-            }
-            catch
-            {
-                TempData["Error"] = "Something went wrong. Please try again.";
-                return RedirectToAction("Admissions");
-            }
+            // One row per role keeps the panel short: the first account of each kind
+            // (the advertised demo student, the demo secretary, and so on).
+            return users
+                .Where(u => order.Contains(u.Role))
+                .GroupBy(u => u.Role)
+                .OrderBy(g => Array.IndexOf(order, g.Key))
+                .Select(g => g.OrderBy(u => u.Email).First())
+                .Select(u => (u.Role, u.Email!, u.FullName, DemoDataSeeder.DemoPassword))
+                .ToList();
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SubmitInterest(string fullName, string phone, string email, string classInterested, string message)
-        {
-            var interest = new AdmissionApplication
-            {
-                ApplicationNo = $"DFES-INT-{DateTime.Now.Year}-{DateTime.Now.Ticks}",
-                FirstName     = fullName,
-                ParentPhone   = phone,
-                ParentEmail   = email,
-                ClassApplying = classInterested,
-                Remarks       = message,
-                Type          = "Interest",
-                Status        = "Pending",
-                AppliedAt     = DateTime.UtcNow
-            };
-            _db.AdmissionApplications.Add(interest);
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "Thank you! We will contact you shortly.";
-            return RedirectToAction("Admissions");
-        }
+        // Admissions are paused for now — the public admissions pages/actions were removed.
+        // This portal currently serves attendance and report cards only.
 
         public IActionResult Error() => View();
+
+        /// <summary>Rendered for unknown URLs and for access failures, instead of a blank page.</summary>
+        public IActionResult NotFound(int? code)
+        {
+            ViewBag.StatusCode = code ?? 404;
+            return View();
+        }
     }
 }

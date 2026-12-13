@@ -1,5 +1,6 @@
 using DeFirdausPortal.Data;
 using DeFirdausPortal.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,6 +29,12 @@ namespace DeFirdausPortal.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
+            if (string.IsNullOrWhiteSpace(role))
+            {
+                TempData["LoginError"] = "Please choose the role you are signing in as.";
+                return RedirectToAction("Index", "Home");
+            }
+
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
             {
@@ -36,7 +43,7 @@ namespace DeFirdausPortal.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            if (!string.Equals(user.Role, role, StringComparison.OrdinalIgnoreCase))
+            if (!RoleMatches(user.Role, role))
             {
                 await LogAsync(user, email, role, "Failed");
                 TempData["LoginError"] = "Selected role does not match your account.";
@@ -54,6 +61,10 @@ namespace DeFirdausPortal.Controllers
             if (result.Succeeded)
             {
                 await LogAsync(user, email, user.Role, "Login");
+                // Temporary/generated password? They must replace it before
+                // seeing anything else in the portal.
+                if (user.MustChangePassword)
+                    return RedirectToAction(nameof(ChangePassword));
                 return RedirectToAction("Index", "Dashboard");
             }
 
@@ -80,6 +91,78 @@ namespace DeFirdausPortal.Controllers
         }
 
         public IActionResult AccessDenied() => View();
+
+        // ── Change password (self-service) ─────────────────────────
+
+        /// <summary>
+        /// Every signed-in user can change their own password here. Users whose account
+        /// was issued a generated password are sent straight here after sign-in and
+        /// stay here until they choose their own.
+        /// </summary>
+        [Authorize]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Index", "Home");
+
+            ViewBag.MustChange = user.MustChangePassword;
+            return View();
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword, string confirmPassword)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Index", "Home");
+
+            ViewBag.MustChange = user.MustChangePassword;
+
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+            {
+                TempData["Error"] = "Enter your current password and a new password.";
+                return View();
+            }
+
+            if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
+            {
+                TempData["Error"] = "The new password and its confirmation don't match.";
+                return View();
+            }
+
+            if (string.Equals(newPassword, currentPassword, StringComparison.Ordinal))
+            {
+                TempData["Error"] = "Your new password must be different from the current one.";
+                return View();
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+            if (!result.Succeeded)
+            {
+                TempData["Error"] = string.Join(" ", result.Errors.Select(e => e.Description));
+                return View();
+            }
+
+            user.MustChangePassword = false;
+            await _userManager.UpdateAsync(user);
+
+            // Refresh the sign-in cookie so the session stays valid under the new
+            // security stamp, instead of being signed out mid-flow.
+            await _signInManager.RefreshSignInAsync(user);
+
+            await LogAsync(user, user.Email!, user.Role, "PasswordChanged");
+
+            TempData["Success"] = "Your password has been changed.";
+            return RedirectToAction("Index", "Dashboard");
+        }
+
+        /// <summary>
+        /// A login only succeeds when the role picked matches the account. This stops an Admin
+        /// signing in through the Student option, and so on.
+        /// </summary>
+        private static bool RoleMatches(string accountRole, string selectedRole) =>
+            string.Equals(accountRole, selectedRole, StringComparison.OrdinalIgnoreCase);
 
         private async Task LogAsync(ApplicationUser? user, string userName, string role, string action)
         {

@@ -22,12 +22,16 @@
 <div class="report-card">
 
     <div class="rc-head">
-        <div class="rc-logo">🎓</div>
+        <img class="rc-logo-img" src="~/images/logo.png" alt="De-Firdaus Schools crest"
+             onerror="this.style.display='none';document.getElementById('rcLogoFallback').style.display='flex'" />
+        <div class="rc-logo" id="rcLogoFallback" style="display:none;">🎓</div>
         <div>
             <h2 class="rc-school">De-Firdaus Schools</h2>
             <p class="rc-motto">Diligence • Discipline • Determination</p>
             <p class="rc-address">43 Fatokun Estate, Apata, Ibadan • 08036289334</p>
         </div>
+        <img class="rc-logo-img rc-logo-right" src="~/images/logo.png" alt="" aria-hidden="true"
+             onerror="this.style.display='none'" />
         <div class="rc-term">
             <span>@r.Term</span>
             <small>@r.Session</small>
@@ -66,11 +70,11 @@
                 <tr>
                     <th rowspan="2">Subject</th>
                     <th colspan="2">3rd Term</th>
-                    <th colspan="3">Session Summary</th>
+                    <th colspan="4">Session Summary</th>
                 </tr>
                 <tr>
                     <th>CA (30)</th><th>Exam (70)</th>
-                    <th>1st</th><th>2nd</th><th>Cum. Avg</th>
+                    <th>1st</th><th>2nd</th><th>Cum. Avg</th><th>Pos.</th>
                 </tr>
             </thead>
             <tbody>
@@ -83,6 +87,17 @@
                         <td>@(s.FirstTerm?.ToString("0.##") ?? "—")</td>
                         <td>@(s.SecondTerm?.ToString("0.##") ?? "—")</td>
                         <td><strong>@(s.HasScore ? s.CumAverage.ToString("0.##") : "—")</strong></td>
+                        <td>
+                            @if (s.SubjectPosition > 0)
+                            {
+                                <strong>@Grades.Ordinal(s.SubjectPosition)</strong>
+                                <span style="color: #64748b; font-size: 0.78rem;">of @s.SubjectClassSize</span>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -91,12 +106,14 @@
                     <td><strong>Session Total</strong></td>
                     <td colspan="4"></td>
                     <td><strong>@r.Total.ToString("0.##")</strong></td>
+                    <td></td>
                 </tr>
             </tfoot>
         </table>
         <p class="rc-note">
             The 3rd term report aggregates all three terms. The cumulative average is the mean of the
-            terms recorded for each subject.
+            terms recorded for each subject. The <strong>Pos.</strong> column is the student's position
+            in the class on that subject's cumulative total.
         </p>
     }
     else
@@ -178,8 +195,14 @@
     </div>
 
     <div class="rc-footer">
-        <div class="rc-sign"><span></span><small>Class Teacher's Signature</small></div>
-        <div class="rc-sign"><span></span><small>Proprietor's Signature</small></div>
+        <div class="rc-sign">
+            <span>@(r.Assessment.IsTeacherSigned ? r.Assessment.TeacherSignature : "")</span>
+            <small>Class Teacher's Signature</small>
+        </div>
+        <div class="rc-sign">
+            <span>@(r.Assessment.IsProprietorSigned ? r.Assessment.ProprietorSignature : "")</span>
+            <small>Proprietor's Signature</small>
+        </div>
         <div class="rc-stamp">School Stamp</div>
     </div>
 </div>

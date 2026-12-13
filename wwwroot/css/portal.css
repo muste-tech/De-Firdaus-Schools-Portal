@@ -51,7 +51,7 @@ a { text-decoration: none; color: inherit; }
     border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 
-.sidebar-logo { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.sidebar-logo { width: 68px; height: 68px; border-radius: 8px; object-fit: contain; background: #fff; padding: 4px; flex-shrink: 0; }
 
 .logo-fallback {
     display: none;

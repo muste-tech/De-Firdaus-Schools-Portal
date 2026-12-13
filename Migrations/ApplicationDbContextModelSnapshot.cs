@@ -164,6 +164,9 @@ namespace DeFirdausPortal.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
@@ -220,7 +223,7 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("ClassName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime(6)");
@@ -231,7 +234,7 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("Session")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -242,14 +245,18 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("Term")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("WeekStart")
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("WeekStart");
+
+                    b.HasIndex("ClassName", "Date");
+
+                    b.HasIndex("StudentId", "Term", "Session");
 
                     b.ToTable("Attendances");
                 });
@@ -378,6 +385,8 @@ namespace DeFirdausPortal.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Timestamp");
+
                     b.ToTable("LoginAudits");
                 });
 
@@ -421,6 +430,8 @@ namespace DeFirdausPortal.Migrations
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Timestamp");
 
                     b.ToTable("NavigationAudits");
                 });
@@ -547,7 +558,7 @@ namespace DeFirdausPortal.Migrations
 
                     b.Property<string>("ClassName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<int>("Cooperation")
                         .HasColumnType("int");
@@ -589,15 +600,18 @@ namespace DeFirdausPortal.Migrations
                     b.Property<int>("Neatness")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("ParentViewedAt")
-                        .HasColumnType("datetime(6)");
-
                     b.Property<int>("Politeness")
                         .HasColumnType("int");
 
                     b.Property<string>("ProprietorRemark")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("ProprietorSignature")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ProprietorSignedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("Punctuality")
                         .HasColumnType("int");
@@ -619,6 +633,12 @@ namespace DeFirdausPortal.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("TeacherSignature")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("TeacherSignedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Term")
                         .IsRequired()
                         .HasColumnType("varchar(255)");
@@ -630,6 +650,8 @@ namespace DeFirdausPortal.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClassName", "IsPublished");
 
                     b.HasIndex("StudentId", "Term", "Session")
                         .IsUnique();
@@ -776,9 +798,13 @@ namespace DeFirdausPortal.Migrations
                         .IsRequired()
                         .HasColumnType("varchar(255)");
 
-                    b.Property<string>("ClassName")
+                    b.Property<string>("Arm")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("DateOfBirth")
                         .HasColumnType("datetime(6)");
@@ -802,10 +828,6 @@ namespace DeFirdausPortal.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("MiddleName")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("ParentEmail")
                         .IsRequired()
                         .HasColumnType("longtext");
 
@@ -847,6 +869,8 @@ namespace DeFirdausPortal.Migrations
 
                     b.HasIndex("UserId")
                         .IsUnique();
+
+                    b.HasIndex("ClassName", "IsActive");
 
                     b.ToTable("Students");
                 });

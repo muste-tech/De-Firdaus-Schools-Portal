@@ -6,7 +6,14 @@
 }
 
 <div class="card">
-    <h2 class="card-title">All Teachers</h2>
+    <div class="card-header">
+        <h2 class="card-title">All Teachers</h2>
+        <a href="/Users/Create" class="btn btn-gold">+ Create Teacher</a>
+    </div>
+    <p style="color:#64748b; font-size:0.88rem; margin-bottom:14px;">
+        New teachers are created here (Create Teacher) — it sets up their login and lets you pick their first class.
+        Accounts stay manageable on the <a href="/Users/Index">teachers/accounts list</a>.
+    </p>
     
     @if (Model?.Count > 0)
     {

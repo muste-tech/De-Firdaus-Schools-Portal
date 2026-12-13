@@ -5,12 +5,11 @@
     ViewData["Title"] = "Results";
     var student = ViewBag.Student as Student;
     var terms   = ViewBag.Terms as string[] ?? Terms.All;
-    var term    = (string?)ViewContext.HttpContext.Request.Query["term"];
+    var term    = (string?)ViewBag.Term;
+    var session = (string?)ViewBag.Session;
     var total   = Model.Sum(r => r.Total);
     var average = Model.Count == 0 ? 0 : Math.Round(total / Model.Count, 2);
 }
-
-<partial name="_ChildSwitcher" />
 
 <div class="card">
     <div class="card-header">
@@ -19,7 +18,6 @@
     </div>
 
     <form method="get" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-        <input type="hidden" name="childId" value="@(student?.Id)" />
         <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
             <option value="">All Terms</option>
             @foreach (var t in terms)
@@ -27,6 +25,9 @@
                 <option value="@t" selected="@(t == term)">@t</option>
             }
         </select>
+        <input type="text" name="session" value="@session" placeholder="Session"
+               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
+        <button type="submit" class="btn btn-outline">Load</button>
     </form>
 
     @if (Model.Count > 0)
@@ -61,6 +62,6 @@
     }
     else
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results recorded yet.</p>
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results recorded for this term yet.</p>
     }
 </div>

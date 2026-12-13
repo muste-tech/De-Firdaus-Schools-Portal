@@ -27,6 +27,25 @@
     line-height: 1;
 }
 
+/* The real school crest (wwwroot/images/logo.png) — on the card, and again
+   faintly on the right-hand side like a printed letterhead, when present. */
+.report-card .rc-logo-img {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    flex: 0 0 auto;
+}
+
+.report-card .rc-logo-right {
+    margin-left: auto;
+    opacity: 0.9;
+}
+
+/* Letterhead crest stays crisp in print without enlarging the card. */
+@media print {
+    .report-card .rc-logo-img { width: 72px; height: 72px; }
+}
+
 .report-card .rc-school {
     font-family: 'Playfair Display', serif;
     font-size: 1.5rem;
@@ -237,6 +256,10 @@
     border-bottom: 1px solid #94a3b8;
     height: 28px;
     margin-bottom: 4px;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1rem;
+    color: #722f37;
 }
 
 .report-card .rc-sign small {

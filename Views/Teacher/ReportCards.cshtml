@@ -105,22 +105,30 @@
                                 {
                                     @if (card.StudentViewedAt != null)
                                     {
-                                        <div><span class="badge badge-success">Student ✓</span></div>
+                                        <div><span class="badge badge-success">Student viewed ✓</span></div>
                                     }
-                                    @if (card.ParentViewedAt != null)
+                                    @if (!card.IsTeacherSigned)
                                     {
-                                        <div style="margin-top: 3px;"><span class="badge badge-blue">Parent ✓</span></div>
+                                        <div style="margin-top: 3px;"><span class="badge badge-warning">Awaiting teacher signature</span></div>
                                     }
-                                    @if (card.StudentViewedAt == null && card.ParentViewedAt == null)
+                                    else if (!card.IsProprietorSigned)
                                     {
-                                        <span style="color: #94a3b8;">Not opened</span>
+                                        <div style="margin-top: 3px;"><span class="badge badge-blue">Awaiting proprietor signature</span></div>
+                                    }
+                                    else
+                                    {
+                                        <div style="margin-top: 3px;"><span class="badge badge-success">Fully signed</span></div>
+                                    }
+                                    @if (card.StudentViewedAt == null)
+                                    {
+                                        <div style="margin-top: 3px;"><span style="color: #94a3b8;">Not opened</span></div>
                                     }
                                 }
                             </td>
                             <td>
-                                <a href="/Teacher/EnterReportCard?studentId=@row.Student.Id&term=@term&session=@Uri.EscapeDataString(session)"
+                                <a href="/Teacher/EnterReportCard?studentId=@row.Student.Id&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
                                    class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Enter</a>
-                                <a href="/Teacher/ViewReportCard?studentId=@row.Student.Id&term=@term&session=@Uri.EscapeDataString(session)"
+                                <a href="/Teacher/ViewReportCard?studentId=@row.Student.Id&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
                                    class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">View</a>
                             </td>
                         </tr>

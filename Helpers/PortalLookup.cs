@@ -5,30 +5,14 @@ using Microsoft.EntityFrameworkCore;
 namespace DeFirdausPortal.Helpers
 {
     /// <summary>
-    /// Shared lookups for the student portal and the parent portal.
+    /// Shared lookups for the student portal.
     ///
-    /// Both portals show the same records, so the "which children belong to me", "which session
-    /// are we in" and "group attendance into weeks" questions are answered here once instead of
-    /// being copied into each controller.
+    /// The portal asks the same "which session are we in", "which term should open" and
+    /// "group attendance into weeks" questions on several pages, so they are answered here once
+    /// instead of being copied into each controller.
     /// </summary>
     public static class PortalLookup
     {
-        /// <summary>
-        /// Children linked to a parent account. The link is the parent email stored on the
-        /// student record, so one parent login can cover several children.
-        /// </summary>
-        public static async Task<List<Student>> ChildrenOfAsync(
-            ApplicationDbContext db, string? email, CancellationToken ct = default)
-        {
-            if (string.IsNullOrWhiteSpace(email)) return new List<Student>();
-
-            var address = email.Trim().ToLower();
-            return await db.Students
-                .Where(s => s.IsActive && s.ParentEmail != null && s.ParentEmail.ToLower() == address)
-                .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
-                .ToListAsync(ct);
-        }
-
         /// <summary>
         /// The session a student's newest report card or attendance belongs to, falling back to
         /// the academic session that contains today.
@@ -97,6 +81,24 @@ namespace DeFirdausPortal.Helpers
                     Late      = g.Count(x => x.Status == "Late"),
                     Absent    = g.Count(x => x.Status == "Absent"),
                     Days      = g.ToDictionary(x => x.Date.Date, x => x.Status)
+                })
+                .ToList();
+
+        /// <summary>
+        /// Groups already-fetched attendance rows by calendar month, newest first, with the
+        /// counts a student can read at a glance.
+        /// </summary>
+        public static List<AttendanceMonth> MonthsFrom(IEnumerable<AttendanceRecord> records)
+            => records
+                .GroupBy(a => new DateTime(a.Date.Year, a.Date.Month, 1))
+                .OrderByDescending(g => g.Key)
+                .Select(g => new AttendanceMonth
+                {
+                    MonthStart = g.Key,
+                    Present    = g.Count(x => x.Status == "Present"),
+                    Late       = g.Count(x => x.Status == "Late"),
+                    Absent     = g.Count(x => x.Status == "Absent"),
+                    Marked     = g.Count()
                 })
                 .ToList();
     }

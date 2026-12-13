@@ -1,0 +1,94 @@
+@using DeFirdausPortal.Models
+@model Student
+
+@{
+    ViewData["Title"] = "Student Details";
+    var attendances = Model.Attendances?.OrderByDescending(a => a.Date).Take(20).ToList() ?? new List<AttendanceRecord>();
+    var present     = Model.Attendances?.Count(a => a.Status == "Present") ?? 0;
+    var absent      = Model.Attendances?.Count(a => a.Status == "Absent") ?? 0;
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">@Model.FirstName @Model.MiddleName @Model.LastName</h2>
+        <div>
+            <a href="/Students/Form/@Model.Id" class="btn btn-gold">Edit</a>
+            <a href="/Secretary/Students" class="btn btn-outline">Back to Students</a>
+        </div>
+    </div>
+
+    <div style="padding: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px;">
+        <p style="margin: 0;"><strong>Admission No:</strong><br />@Model.AdmissionNo</p>
+        <p style="margin: 0;"><strong>Class:</strong><br />@Model.ClassName @Model.Section</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Arm))
+        {
+            <p style="margin: 0;"><strong>Arm:</strong><br />@Model.Arm</p>
+        }
+        <p style="margin: 0;"><strong>Session:</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
+        <p style="margin: 0;"><strong>Gender:</strong><br />@Model.Gender</p>
+        <p style="margin: 0;"><strong>Date of Birth:</strong><br />@Model.DateOfBirth.ToString("dd MMM yyyy")</p>
+        <p style="margin: 0;"><strong>Religion:</strong><br />@(string.IsNullOrWhiteSpace(Model.Religion) ? "—" : Model.Religion)</p>
+        <p style="margin: 0;"><strong>Guardian:</strong><br />@Model.ParentName</p>
+        <p style="margin: 0;"><strong>Guardian Phone:</strong><br />@Model.ParentPhone</p>
+        <p style="margin: 0;"><strong>Address:</strong><br />@(string.IsNullOrWhiteSpace(Model.Address) ? "—" : Model.Address)</p>
+        <p style="margin: 0;"><strong>Status:</strong><br />
+            <span class="badge @(Model.IsActive ? "badge-success" : "badge-danger")">
+                @(Model.IsActive ? "Active" : "Inactive")
+            </span>
+        </p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Days Present</div>
+        <div class="stat-value">@present</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Days Absent</div>
+        <div class="stat-value">@absent</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Latest Report Card</div>
+        <div class="stat-value" style="font-size: 1rem;">
+            <a href="/Proprietor/ReportCards?className=@Uri.EscapeDataString(Model.ClassName)">View report cards</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Recent Attendance</h2>
+        <a href="/Secretary/AttendanceReport?className=@Uri.EscapeDataString(Model.ClassName)" class="btn btn-outline">Class Report</a>
+    </div>
+
+    @if (attendances.Count == 0)
+    {
+        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No attendance recorded.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>Status</th><th>Term</th><th>Marked By</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in attendances)
+                    {
+                        <tr>
+                            <td>@record.Date.ToString("ddd, dd MMM yyyy")</td>
+                            <td>
+                                <span class="badge @(record.Status == "Present" ? "badge-success" : record.Status == "Late" ? "badge-warning" : "badge-danger")">
+                                    @record.Status
+                                </span>
+                            </td>
+                            <td>@record.Term</td>
+                            <td>@record.MarkedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

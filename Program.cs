@@ -2,6 +2,7 @@ using DeFirdausPortal.Data;
 using DeFirdausPortal.Helpers;
 using DeFirdausPortal.Middleware;
 using DeFirdausPortal.Models;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -53,13 +54,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // 2. Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    // The demo password ("demo1234!") is only available outside Development builds,
-    // so the relaxed rule below never applies to a real deployment.
-    var demoMode = builder.Environment.IsDevelopment();
-
-    options.Password.RequiredLength         = demoMode ? 8 : 6;
+    // One policy everywhere (the old code quietly allowed 6 characters in
+    // production and a weaker rule in Development, while the Change Password
+    // screen promised 8). Demo accounts still use "demo1234!" which satisfies this.
+    options.Password.RequiredLength         = PasswordHelper.MinLength;
     options.Password.RequireDigit           = true;
-    options.Password.RequireUppercase       = !demoMode;
+    options.Password.RequireUppercase       = true;
     options.Password.RequireLowercase       = true;
     options.Password.RequireNonAlphanumeric = false;
     options.Lockout.DefaultLockoutTimeSpan  = TimeSpan.FromMinutes(10);
@@ -71,22 +71,30 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // 3. Cookie
+var sessionMinutes = builder.Configuration.GetValue("SchoolSettings:SessionTimeoutMinutes", 30);
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath        = "/Home/Index";
     options.LogoutPath       = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.SlidingExpiration = true;
-    options.ExpireTimeSpan   = TimeSpan.FromMinutes(30);
+    options.ExpireTimeSpan   = TimeSpan.FromMinutes(sessionMinutes);
     options.Cookie.SameSite  = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 });
+
+// Sign-in cookies and antiforgery tokens are encrypted with keys that must outlive a restart.
+// Without this, every deploy or restart signs everybody out and invalidates open forms.
+var keysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
+Directory.CreateDirectory(keysPath);
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 // 4. MVC + Session
 builder.Services.AddControllersWithViews();
 builder.Services.AddSession(options =>
 {
-    options.IdleTimeout        = TimeSpan.FromMinutes(30);
+    options.IdleTimeout        = TimeSpan.FromMinutes(sessionMinutes);
     options.Cookie.HttpOnly    = true;
     options.Cookie.IsEssential = true;
 });
@@ -130,7 +138,7 @@ if (runMigrations || seedData)
 
         if (seedData)
         {
-            string[] roles = { Roles.Admin, Roles.Proprietor, Roles.Secretary, Roles.Teacher, Roles.Student, Roles.Parent };
+            string[] roles = Roles.All;
             foreach (var role in roles)
                 if (!await roleManager.RoleExistsAsync(role))
                     await roleManager.CreateAsync(new IdentityRole(role));
@@ -194,9 +202,15 @@ if (!app.Environment.IsDevelopment() &&
 
 app.UseStaticFiles();
 app.UseRouting();
+
+// Unknown URLs get a real page instead of an empty 404.
+app.UseStatusCodePagesWithReExecute("/Home/NotFound", "?code={0}");
+
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+// Must run after authentication: funnels temporary-password accounts to ChangePassword.
+app.UseRequirePasswordChange();
 app.UseNavigationAudit();
 
 app.MapControllerRoute(
@@ -240,7 +254,9 @@ static async Task SeedAccountAsync(
         Email          = email,
         Role           = role,
         IsActive       = true,
-        EmailConfirmed = true
+        EmailConfirmed = true,
+        // A generated seed password must be changed at first sign-in.
+        MustChangePassword = generated
     };
 
     var result = await userManager.CreateAsync(user, password);
@@ -287,30 +303,16 @@ static async Task ResetPasswordCommandAsync(
     var result = await userManager.ResetPasswordAsync(user, token, newPassword);
 
     if (result.Succeeded)
+    {
+        user.MustChangePassword = true;
+        await userManager.UpdateAsync(user);
         Console.WriteLine($"Password updated for {user.Email}{(generated ? $"\nNew password: {newPassword}" : "")}");
+        Console.WriteLine("The user will be asked to change it at next sign-in.");
+    }
     else
         Console.WriteLine("Reset failed: " + string.Join("; ", result.Errors.Select(e => e.Description)));
 }
 
 static string GenerateStrongPassword()
-{
-    // 20 chars from a safe alphabet; guaranteed to satisfy the Identity policy.
-    const string letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
-    const string digits  = "23456789";
-    const string symbols = "!@#$%&*?";
-    var random = Random.Shared;
-
-    var chars = new List<char>
-    {
-        letters[random.Next(letters.Length)],
-        "ABCDEFGHJKLMNPQRSTUVWXYZ"[random.Next(22)],
-        digits[random.Next(digits.Length)],
-        symbols[random.Next(symbols.Length)]
-    };
-
-    const string all = letters + digits + symbols;
-    while (chars.Count < 20)
-        chars.Add(all[random.Next(all.Length)]);
-
-    return string.Concat(chars.OrderBy(_ => random.Next()));
-}
+    // 20 chars from a CSPRNG (see PasswordHelper); guaranteed to satisfy the policy.
+    => PasswordHelper.GenerateStaffPassword(length: 20);

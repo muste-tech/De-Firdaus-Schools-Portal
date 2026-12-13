@@ -10,7 +10,7 @@ namespace DeFirdausPortal.Data
     /// Creates a full set of demo accounts and believable class data so every page can be
     /// reviewed without entering anything by hand. Idempotent: safe to run on every start.
     ///
-    /// Teacher, Student and Parent demo accounts all use <see cref="DemoPassword"/>.
+    /// Teacher and Student demo accounts all use <see cref="DemoPassword"/>.
     ///
     /// Admin, Proprietor and Secretary are each limited to a single account in this school.
     /// The seeder therefore never creates a second one: if that role already has an account
@@ -157,19 +157,15 @@ namespace DeFirdausPortal.Data
                 return;
             }
 
-            var people = new (string First, string Last, string Gender, string Parent, string ParentEmail)[]
+            var people = new (string First, string Last, string Gender, string Guardian)[]
             {
-                ("Aisha",   "Bello",    "Female", "Mr. Bello Adeyemi",   $"parent{DemoDomain}"),
-                ("Ibrahim", "Yusuf",    "Male",   "Mrs. Yusuf Halima",   $"parent{DemoDomain}"),
-                ("Chidera", "Okonkwo",  "Female", "Mr. Okonkwo Peter",   $"parent2{DemoDomain}"),
-                ("Fatima",  "Abdullahi","Female", "Alhaji Abdullahi",    $"parent2{DemoDomain}"),
-                ("Tunde",   "Adewale",  "Male",   "Mrs. Adewale Funke",  $"parent2{DemoDomain}"),
-                ("Zainab",  "Sulaiman", "Female", "Mr. Sulaiman Musa",   $"parent3{DemoDomain}")
+                ("Aisha",   "Bello",    "Female", "Mr. Bello Adeyemi"),
+                ("Ibrahim", "Yusuf",    "Male",   "Mrs. Yusuf Halima"),
+                ("Chidera", "Okonkwo",  "Female", "Mr. Okonkwo Peter"),
+                ("Fatima",  "Abdullahi","Female", "Alhaji Abdullahi"),
+                ("Tunde",   "Adewale",  "Male",   "Mrs. Adewale Funke"),
+                ("Zainab",  "Sulaiman", "Female", "Mr. Sulaiman Musa")
             };
-
-            // Parent login used for the demo (linked to the first two students).
-            await EnsureUserAsync(userManager, logger,
-                $"parent{DemoDomain}", "Demo Parent", Roles.Parent);
 
             var students = new List<Student>();
 
@@ -194,9 +190,8 @@ namespace DeFirdausPortal.Data
                     DateOfBirth  = DateTime.Today.AddYears(-12 - (i % 3)),
                     Address      = "43 Fatokun Estate, Apata, Ibadan",
                     PhoneNumber  = "0800000000" + i,
-                    ParentName   = p.Parent,
+                    ParentName   = p.Guardian,
                     ParentPhone  = "0803000000" + i,
-                    ParentEmail  = p.ParentEmail,
                     ClassName    = DemoClass,
                     Section      = "A",
                     Session      = session,

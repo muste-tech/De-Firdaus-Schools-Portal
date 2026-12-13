@@ -23,11 +23,28 @@ namespace DeFirdausPortal.Models
         /// </summary>
         public bool HasScore { get; set; }
 
+        /// <summary>
+        /// True when the student actually offers this subject (used by the teacher's
+        /// subject picker over the full class curriculum). A subject with a saved score
+        /// is always treated as offered, whatever this flag says.
+        /// </summary>
+        public bool IsOffered { get; set; } = true;
+
         // Populated only on the 3rd-term (cumulative) report.
         public decimal? FirstTerm  { get; set; }
         public decimal? SecondTerm { get; set; }
         public decimal? ThirdTerm  { get; set; }
         public decimal  CumTotal   { get; set; }
         public decimal  CumAverage { get; set; }
+
+        /// <summary>
+        /// This student's position in the class on this one subject (1 = highest cumulative
+        /// score). Ties share a position. Zero when nobody in the class has a score for it.
+        /// Populated only on the 3rd-term (cumulative) report.
+        /// </summary>
+        public int SubjectPosition { get; set; }
+
+        /// <summary>Number of classmates scored in this subject — the "of N" in the position.</summary>
+        public int SubjectClassSize { get; set; }
     }
 }

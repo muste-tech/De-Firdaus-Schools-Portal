@@ -8,6 +8,7 @@
     var selectedTerm = (string?)ViewBag.Term ?? Terms.First;
     var session  = (string?)ViewBag.Session ?? "";
     var weeks    = ViewBag.Weeks as List<AttendanceWeek> ?? new List<AttendanceWeek>();
+    var months   = ViewBag.Months as List<AttendanceMonth> ?? new List<AttendanceMonth>();
 
     var present = (int)(ViewBag.Present ?? 0);
     var late    = (int)(ViewBag.Late ?? 0);
@@ -15,7 +16,6 @@
     var opened  = (int)(ViewBag.DaysOpened ?? 0);
     var rate    = (decimal)(ViewBag.Rate ?? 0m);
 
-    // Monday..Friday columns for the weekly grid.
     var dayNames = new[] { "Mon", "Tue", "Wed", "Thu", "Fri" };
 
     string Badge(string? status) => status switch
@@ -34,8 +34,6 @@
     };
 }
 
-<partial name="_ChildSwitcher" />
-
 <div class="card">
     <div class="card-header">
         <h2 class="card-title">Attendance @(student != null ? $"— {student.FirstName} {student.LastName}" : "")</h2>
@@ -46,7 +44,6 @@
     </div>
 
     <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-        <input type="hidden" name="childId" value="@(student?.Id)" />
         <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
             @foreach (var term in terms)
             {
@@ -141,17 +138,50 @@
             ✓ Present · L Late · ✗ Absent · · Not marked. The same figures are printed on the term's report sheet.
         </p>
 
+        @if (months.Count > 0)
+        {
+            <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 10px;">Month by Month</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th style="text-align: center;">Present</th>
+                            <th style="text-align: center;">Late</th>
+                            <th style="text-align: center;">Absent</th>
+                            <th style="text-align: center;">Days Marked</th>
+                            <th style="text-align: center;">Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var month in months)
+                        {
+                            <tr>
+                                <td>@month.Label</td>
+                                <td style="text-align: center; color: #166534; font-weight: 600;">@month.Present</td>
+                                <td style="text-align: center; color: #92400e; font-weight: 600;">@month.Late</td>
+                                <td style="text-align: center; color: #991b1b; font-weight: 600;">@month.Absent</td>
+                                <td style="text-align: center;">@month.Marked</td>
+                                <td style="text-align: center; font-weight: 600;">@month.Rate%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
         <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 10px;">Daily Record</h3>
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Date</th><th>Status</th><th>Term</th><th>Marked By</th></tr>
+                    <tr><th>Date</th><th>Day</th><th>Status</th><th>Term</th><th>Marked By</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var record in Model)
                     {
                         <tr>
                             <td>@record.Date.ToString("MMM dd, yyyy")</td>
+                            <td>@record.Date.ToString("ddd")</td>
                             <td>
                                 <span class="badge @Badge(record.Status)">@record.Status</span>
                             </td>

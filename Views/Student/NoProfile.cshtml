@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "No student record";
+}
+
+<div class="card" style="text-align:center; padding: 50px 30px;">
+    <h2 style="margin-bottom: 10px;">Your student record is not set up yet</h2>
+    <p style="color: #8a9bb0; max-width: 460px; margin: 0 auto 24px;">
+        Your login works, but the school has not attached a student profile to it. Ask the school
+        office to link your admission record, then sign in again.
+    </p>
+    <form asp-controller="Account" asp-action="Logout" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-gold">Sign out</button>
+    </form>
+</div>

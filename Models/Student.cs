@@ -1,6 +1,7 @@
 namespace DeFirdausPortal.Models
 {
-    /// <summary>A pupil. <see cref="ParentEmail"/> links the pupil to a Parent login account.</summary>
+    /// <summary>A pupil. Guardian contact details are kept for the school office; students sign
+    /// in with their own account only.</summary>
     public class Student
     {
         public int      Id          { get; set; }
@@ -17,11 +18,16 @@ namespace DeFirdausPortal.Models
         public string   ParentName  { get; set; } = string.Empty;
         public string   ParentPhone { get; set; } = string.Empty;
 
-        /// <summary>Matched against a Parent account's email to give read-only access.</summary>
-        public string   ParentEmail { get; set; } = string.Empty;
-
         public string   ClassName   { get; set; } = string.Empty;
         public string   Section     { get; set; } = "A";
+
+        /// <summary>
+        /// Senior Secondary arm: "Science", "Arts" or "Commercial" (empty for
+        /// Primary/JSS, who have no arms). This is what decides which SS subjects
+        /// the student is offered on their report sheet — the arm's subjects are
+        /// pre-ticked (see SubjectCatalog), and the teacher can still adjust.
+        /// </summary>
+        public string   Arm         { get; set; } = string.Empty;
         public string   Session     { get; set; } = string.Empty;
         public string   Religion    { get; set; } = string.Empty;
         public bool     IsActive    { get; set; } = true;

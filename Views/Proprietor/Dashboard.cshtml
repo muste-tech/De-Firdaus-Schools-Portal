@@ -12,20 +12,16 @@
         <div class="stat-value">@ViewBag.TotalTeachers</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Total Income</div>
-        <div class="stat-value gold">₦@ViewBag.TotalIncome.ToString("N0")</div>
+        <div class="stat-label">Report Cards</div>
+        <div class="stat-value">@ViewBag.ReportCards</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Total Expenses</div>
-        <div class="stat-value">₦@ViewBag.TotalExpenses.ToString("N0")</div>
+        <div class="stat-label">Awaiting Countersign</div>
+        <div class="stat-value warning">@ViewBag.PendingSign</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Total Salaries</div>
-        <div class="stat-value">₦@ViewBag.TotalSalaries.ToString("N0")</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Pending Admissions</div>
-        <div class="stat-value warning">@ViewBag.PendingAdmissions</div>
+        <div class="stat-label">Attendance Today</div>
+        <div class="stat-value">@ViewBag.TodayAttendance</div>
     </div>
 </div>
 
@@ -36,41 +32,8 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
         <a href="/Proprietor/Students" class="btn btn-primary">Students</a>
         <a href="/Proprietor/Teachers" class="btn btn-primary">Teachers</a>
-        <a href="/Proprietor/FinancialReport" class="btn btn-primary">Finance</a>
-        <a href="/Proprietor/Admissions" class="btn btn-primary">Admissions</a>
+        <a href="/Proprietor/ReportCards" class="btn btn-gold">Review & Countersign Report Cards</a>
         <a href="/Proprietor/AttendanceReport" class="btn btn-primary">Attendance</a>
-        <a href="/Proprietor/LoginAudit" class="btn btn-primary">Audit</a>
+        <a href="/Users/Create" class="btn btn-primary">Create Teacher</a>
     </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title">Recent Activity</h2>
-    </div>
-    @if (ViewBag.RecentLogins?.Count > 0)
-    {
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>User</th>
-                        <th>Action</th>
-                        <th>Role</th>
-                        <th>Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var log in (System.Collections.Generic.List<DeFirdausPortal.Models.LoginAudit>)ViewBag.RecentLogins)
-                    {
-                        <tr>
-                            <td>@log.UserName</td>
-                            <td>@log.Action</td>
-                            <td>@log.Role</td>
-                            <td>@log.Timestamp.ToString("MMM dd, HH:mm")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
 </div>

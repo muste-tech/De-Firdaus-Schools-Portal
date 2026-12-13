@@ -8,51 +8,17 @@
         <div class="stat-value">@ViewBag.TotalStudents</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Pending Admissions</div>
-        <div class="stat-value warning">@ViewBag.PendingAdmissions</div>
+        <div class="stat-label">Total Teachers</div>
+        <div class="stat-value">@ViewBag.TotalTeachers</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Total Income</div>
-        <div class="stat-value gold">₦@ViewBag.TotalPayments.ToString("N0")</div>
+        <div class="stat-label">Report Cards</div>
+        <div class="stat-value">@ViewBag.ReportCards</div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Pending Payments</div>
-        <div class="stat-value">@ViewBag.PendingPayments</div>
+        <div class="stat-label">Attendance Today</div>
+        <div class="stat-value">@ViewBag.TodayAttendance</div>
     </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title">Recent Applications</h2>
-    </div>
-    @if (ViewBag.RecentApplications?.Count > 0)
-    {
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Application No</th>
-                        <th>Name</th>
-                        <th>Class</th>
-                        <th>Status</th>
-                        <th>Applied</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var app in ViewBag.RecentApplications)
-                    {
-                        <tr>
-                            <td>@app.ApplicationNo</td>
-                            <td>@app.FirstName @app.LastName</td>
-                            <td>@app.ClassApplying</td>
-                            <td><span class="badge badge-warning">@app.Status</span></td>
-                            <td>@app.AppliedAt.ToString("MMM dd, yyyy")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
 </div>
 
 <div class="card">
@@ -60,9 +26,10 @@
         <h2 class="card-title">Quick Actions</h2>
     </div>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <a href="/Students/Form" class="btn btn-gold">+ Enroll Student</a>
         <a href="/Secretary/Students" class="btn btn-primary">Manage Students</a>
-        <a href="/Secretary/RecordPayment" class="btn btn-primary">Record Payment</a>
-        <a href="/Secretary/Salary" class="btn btn-primary">Salary</a>
-        <a href="/Secretary/FinancialReport" class="btn btn-primary">Reports</a>
+        <a href="/Users/Create" class="btn btn-primary">Create Teacher</a>
+        <a href="/ClassAssignments" class="btn btn-primary">Class Assignments</a>
+        <a href="/Secretary/AttendanceReport" class="btn btn-primary">Attendance Report</a>
     </div>
 </div>

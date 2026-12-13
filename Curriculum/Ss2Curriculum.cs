@@ -5,23 +5,9 @@ namespace DeFirdausPortal.Curriculum
     {
         public override string ClassName => "SS 2";
 
-        public override string[] Subjects => new[]
-        {
-            "English Language",
-            "Mathematics",
-            "Civic Education",
-            "Biology",
-            "Chemistry",
-            "Physics",
-            "Further Mathematics",
-            "Agricultural Science",
-            "Economics",
-            "Government",
-            "Literature-in-English",
-            "Christian/Islamic Religious Studies",
-            "Computer Studies",
-            "Marketing",
-            "Financial Accounting"
-        };
+        // The whole SS offer (core + Science + Arts + Commercial). The actual
+        // pre-ticked list for a student is their core + their arm — see
+        // SeniorSecondarySubjects.OfferedFor and SubjectCatalog.
+        public override string[] Subjects => SeniorSecondarySubjects.All;
     }
 }

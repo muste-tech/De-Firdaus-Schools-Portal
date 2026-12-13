@@ -13,7 +13,7 @@
 <div class="portal-wrap">
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <img src="~/images/logo-placeholder.png" alt="Logo" class="sidebar-logo" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex'"/>
+            <img src="~/images/logo.png" alt="De-Firdaus Schools" class="sidebar-logo" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='flex'"/>
                 <div class="logo-fallback" id="logoFallback">
                 <div class="logo-mark">&#127891;</div>
                 <div class="logo-text">
@@ -29,22 +29,12 @@
                 <div class="nav-section">Overview</div>
                 <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Admin"?"active":"")" href="/Admin/Dashboard"><span class="nav-icon">&#8862;</span> Dashboard</a>
                 <div class="nav-section">Management</div>
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> Users</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> Teachers</a>
                 <a class="nav-link" href="/Secretary/Students"><span class="nav-icon">&#127890;</span> Students</a>
-                <a class="nav-link" href="/Secretary/Salary"><span class="nav-icon">&#128100;</span> Teachers/Salary</a>
-                <a class="nav-link" href="/Admin/Notices"><span class="nav-icon">&#128226;</span> Notices</a>
-                <div class="nav-section">Admissions</div>
-                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Admissions"?"active":"")" href="/Admin/Admissions"><span class="nav-icon">&#128203;</span> Applications</a>
-                <div class="nav-section">Finance</div>
-                <a class="nav-link" href="/Secretary/Payments"><span class="nav-icon">&#128179;</span> Payments</a>
-                <a class="nav-link" href="/Secretary/Expenses"><span class="nav-icon">&#128202;</span> Expenses</a>
-                <a class="nav-link" href="/Secretary/FinancialReport"><span class="nav-icon">&#128176;</span> Financial Report</a>
                 <div class="nav-section">Academics</div>
-                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="ClassAssignments"?"active":"")" href="/Admin/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
-                <div class="nav-section">Audit</div>
-                <a class="nav-link" href="/Admin/LoginAudit"><span class="nav-icon">&#128272;</span> Login Audit</a>
-                <a class="nav-link" href="/Admin/NavigationAudit"><span class="nav-icon">&#128506;</span> Nav Audit</a>
-                <a class="nav-link" href="/Admin/Settings"><span class="nav-icon">&#9881;</span> Settings</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="ClassAssignments"?"active":"")" href="/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
+                <a class="nav-link" href="/Secretary/AttendanceReport"><span class="nav-icon">&#128197;</span> Attendance</a>
+                <a class="nav-link" href="/Proprietor/ReportCards"><span class="nav-icon">&#128202;</span> Report Cards</a>
             }
             @if (User.IsInRole("Secretary"))
             {
@@ -52,18 +42,10 @@
                 <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"?"active":"")" href="/Secretary/Dashboard"><span class="nav-icon">&#8862;</span> Dashboard</a>
                 <div class="nav-section">Students</div>
                 <a class="nav-link" href="/Secretary/Students"><span class="nav-icon">&#127890;</span> Students</a>
-                <a class="nav-link" href="/Secretary/Admissions"><span class="nav-icon">&#128203;</span> Admissions</a>
-                <a class="nav-link" href="/Secretary/Notices"><span class="nav-icon">&#128226;</span> Notices</a>
-                <div class="nav-section">Finance</div>
-                <a class="nav-link" href="/Secretary/Payments"><span class="nav-icon">&#128179;</span> Payments</a>
-                <a class="nav-link" href="/Secretary/RecordPayment"><span class="nav-icon">&#10133;</span> Record Payment</a>
-                <a class="nav-link" href="/Secretary/Salary"><span class="nav-icon">&#128176;</span> Salary</a>
-                <a class="nav-link" href="/Secretary/Expenses"><span class="nav-icon">&#128202;</span> Expenses</a>
-                <a class="nav-link" href="/Secretary/FinancialReport"><span class="nav-icon">&#128200;</span> Report</a>
                 <div class="nav-section">Reports</div>
                 <a class="nav-link" href="/Secretary/AttendanceReport"><span class="nav-icon">&#128197;</span> Attendance</a>
-                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="ClassAssignments"?"active":"")" href="/Admin/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> User Accounts</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="ClassAssignments"?"active":"")" href="/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> Teachers</a>
             }
             @if (User.IsInRole("Teacher"))
             {
@@ -81,17 +63,6 @@
                 <a class="nav-link" href="/Student/ReportCard"><span class="nav-icon">&#128196;</span> Report Card</a>
                 <a class="nav-link" href="/Student/MyResults"><span class="nav-icon">&#128202;</span> Results</a>
                 <a class="nav-link" href="/Student/MyAttendance"><span class="nav-icon">&#128197;</span> Attendance</a>
-                <a class="nav-link" href="/Student/MyPayments"><span class="nav-icon">&#128179;</span> Fees</a>
-            }
-            @if (User.IsInRole("Parent"))
-            {
-                @* Parents use the same portal as students, opened for their child. *@
-                <div class="nav-section">My Child's Portal</div>
-                <a class="nav-link" href="/Student/Dashboard"><span class="nav-icon">&#8862;</span> Overview</a>
-                <a class="nav-link" href="/Student/ReportCard"><span class="nav-icon">&#128196;</span> Report Card</a>
-                <a class="nav-link" href="/Student/MyResults"><span class="nav-icon">&#128202;</span> Results</a>
-                <a class="nav-link" href="/Student/MyAttendance"><span class="nav-icon">&#128197;</span> Attendance</a>
-                <a class="nav-link" href="/Student/MyPayments"><span class="nav-icon">&#128179;</span> Fees</a>
             }
             @if (User.IsInRole("Proprietor"))
             {
@@ -100,12 +71,10 @@
                 <div class="nav-section">Reports</div>
                 <a class="nav-link" href="/Proprietor/Students"><span class="nav-icon">&#127890;</span> Students</a>
                 <a class="nav-link" href="/Proprietor/Teachers"><span class="nav-icon">&#128100;</span> Teachers</a>
-                <a class="nav-link" href="/Proprietor/FinancialReport"><span class="nav-icon">&#128176;</span> Finance</a>
-                <a class="nav-link" href="/Proprietor/Admissions"><span class="nav-icon">&#128203;</span> Admissions</a>
+                <a class="nav-link" href="/Proprietor/ReportCards"><span class="nav-icon">&#128196;</span> Report Cards</a>
                 <a class="nav-link" href="/Proprietor/AttendanceReport"><span class="nav-icon">&#128197;</span> Attendance</a>
-                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="ClassAssignments"?"active":"")" href="/Admin/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> User Accounts</a>
-                <a class="nav-link" href="/Proprietor/LoginAudit"><span class="nav-icon">&#128272;</span> Login Audit</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="ClassAssignments"?"active":"")" href="/ClassAssignments"><span class="nav-icon">&#129489;</span> Class Assignments</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString()=="Users"?"active":"")" href="/Users/Index"><span class="nav-icon">&#128101;</span> Teachers</a>
             }
         </nav>
 
@@ -119,11 +88,11 @@
                         else if(User.IsInRole("Proprietor")){ <text>Proprietor</text> }
                         else if(User.IsInRole("Secretary")) { <text>Secretary</text> }
                         else if(User.IsInRole("Teacher"))   { <text>Teacher</text> }
-                        else if(User.IsInRole("Parent"))    { <text>Parent / Guardian</text> }
                         else                                { <text>Student</text> }
                     </span>
                 </div>
             </div>
+            <a class="logout-btn" href="/Account/ChangePassword" title="Change password" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">&#128273;</a>
             <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="logout-btn" title="Sign out">&#9211;</button>

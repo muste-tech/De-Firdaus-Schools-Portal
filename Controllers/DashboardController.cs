@@ -23,7 +23,6 @@ namespace DeFirdausPortal.Controllers
                 Roles.Secretary  => RedirectToAction("Dashboard", "Secretary"),
                 Roles.Teacher    => RedirectToAction("Dashboard", "Teacher"),
                 Roles.Student    => RedirectToAction("Dashboard", "Student"),
-                Roles.Parent     => RedirectToAction("Dashboard", "Student"),
                 _                => RedirectToAction("Index", "Home")
             };
         }

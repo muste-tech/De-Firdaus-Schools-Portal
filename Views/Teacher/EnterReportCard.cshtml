@@ -1,4 +1,4 @@
-@using DeFirdausPortal.Models
+﻿@using DeFirdausPortal.Models
 @model List<SubjectScore>
 
 @{
@@ -14,11 +14,15 @@
     <div class="card-header">
         <h2 class="card-title">@student.FirstName @student.MiddleName @student.LastName</h2>
         <a href="/Teacher/ReportCards?className=@Uri.EscapeDataString(student.ClassName)&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
-           class="btn btn-outline">← Class List</a>
+           class="btn btn-outline">â† Class List</a>
     </div>
 
     <div style="display: flex; gap: 18px; flex-wrap: wrap; color: #64748b; font-size: 0.9rem; padding-bottom: 12px;">
         <span><strong>Class:</strong> @student.ClassName</span>
+        @if (!string.IsNullOrWhiteSpace(student.Arm))
+        {
+            <span><strong>Arm:</strong> @student.Arm</span>
+        }
         <span><strong>Admission No:</strong> @student.AdmissionNo</span>
         <span><strong>Term:</strong> @term</span>
         <span><strong>Session:</strong> @session</span>
@@ -29,6 +33,17 @@
             </span>
         }
     </div>
+
+    @if (card != null && card.IsLocked)
+    {
+        <div style="margin-bottom: 18px; padding: 14px 18px; border-radius: 8px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;">
+            <strong>This sheet is locked.</strong>
+            @(card.IsPublished
+                ? "It has been published. Unpublish it to make changes â€” the signatures will be kept."
+                : "It has been signed. Unpublishing/re-signing is not possible here; the signed figures cannot be changed. Ask the proprietor to review if this sheet is wrong.")
+            The fields below are read-only.
+        </div>
+    }
 
     <form method="get" asp-action="EnterReportCard" style="display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 18px;">
         <input type="hidden" name="studentId" value="@student.Id" />
@@ -46,19 +61,53 @@
 
     <form method="post" asp-action="SaveReportCard">
         @Html.AntiForgeryToken()
+        <fieldset @(card != null && card.IsLocked ? "disabled" : "") style="border: none; padding: 0; margin: 0;">
         <input type="hidden" name="studentId" value="@student.Id" />
         <input type="hidden" name="term" value="@term" />
         <input type="hidden" name="session" value="@session" />
+        <input type="hidden" name="offeredSubjects" id="offeredSubjects" value="@string.Join(",", Model.Where(r => r.IsOffered).Select(r => r.Subject))" />
 
-        <h3 style="font-size: 1rem; color: #722f37; margin: 10px 0 8px;">Subject Scores</h3>
-        <p style="color: #8a9bb0; font-size: 0.85rem; margin-bottom: 12px;">
-            Each subject is out of 100: CA out of 30, Exam out of 70. Leave a row blank if the subject was not offered.
-        </p>
+        <h3 style="font-size: 1rem; color: #722f37; margin: 10px 0 8px;">Subjects â€” pick what this student is offering</h3>
+        @if (ViewBag.IsSeniorSecondary == true)
+        {
+            <p style="color: #8a9bb0; font-size: 0.85rem; margin-bottom: 12px; line-height:1.6;">
+                This is a <strong>Senior Secondary</strong> student@(string.IsNullOrWhiteSpace(student.Arm) ? " with no arm set yet" : $" in the <strong>{student.Arm}</strong> arm").
+                Below is the <strong>whole SS offer</strong> — the core subjects every SS student takes, plus
+                <strong>Science</strong>, <strong>Arts</strong> and <strong>Commercial</strong> subjects — grouped so you can see what each arm offers.
+                <strong>Tick</strong> the subjects this student actually takes: core + their own arm are pre-ticked.
+                Ticked subjects get score boxes; unticked ones are greyed out and won't appear on the printed card.
+                Each subject is out of 100: CA out of 30, Exam out of 70.
+                <span id="offeredSummary" style="display:block; margin-top:4px; color:#475569;"></span>
+            </p>
+        }
+        else
+        {
+            <p style="color: #8a9bb0; font-size: 0.85rem; margin-bottom: 12px; line-height:1.6;">
+                Below is the <strong>whole @student.ClassName curriculum</strong> (@(ViewBag.FullSubjectCount) subjects), not just what was
+                enrolled at admission. <strong>Tick</strong> the subjects this student actually offers this term â€”
+                ticked subjects get score boxes; unticked ones are greyed out and won't appear on the printed card.
+                Each subject is out of 100: CA out of 30, Exam out of 70.
+                <span id="offeredSummary" style="display:block; margin-top:4px; color:#475569;"></span>
+            </p>
+        }
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            @if (ViewBag.IsSeniorSecondary == true && !string.IsNullOrWhiteSpace(student.Arm))
+            {
+                <button type="button" class="btn btn-outline" id="tickArmBtn" style="padding:6px 12px; font-size:0.82rem;">Tick my @student.Arm subjects (core + @student.Arm)</button>
+            }
+            <button type="button" class="btn btn-outline" id="tickAllBtn" style="padding:6px 12px; font-size:0.82rem;">Tick all @student.ClassName subjects</button>
+            <button type="button" class="btn btn-outline" id="tickScoredBtn" style="padding:6px 12px; font-size:0.82rem;">Tick only subjects with scores entered</button>
+        </div>
 
+        @{
+            var groupOf = ViewBag.SubjectGroup as Func<string, string>;
+            string? lastGroup = null;
+        }
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
+                        <th style="width:44px;">Offered?</th>
                         <th>Subject</th>
                         <th style="width: 110px;">CA (30)</th>
                         <th style="width: 110px;">Exam (70)</th>
@@ -68,16 +117,35 @@
                 <tbody>
                     @foreach (var row in Model)
                     {
-                        <tr>
-                            <td>@row.Subject</td>
+                        var offeredCls = row.IsOffered ? "" : "background:#f8fafc; color:#94a3b8;";
+                        if (ViewBag.IsSeniorSecondary == true && groupOf != null)
+                        {
+                            var grp = groupOf(row.Subject);
+                            if (grp != lastGroup)
+                            {
+                                lastGroup = grp;
+                                var isMine = string.Equals(grp, student.Arm, StringComparison.OrdinalIgnoreCase) || grp == "Core";
+                                <tr style="background:#fdf6ee;">
+                                    <td colspan="5" style="font-size:0.78rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#722f37; padding:6px 10px;">
+                                        @grp @(isMine ? "— this student takes these" : "— not this student's arm")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        <tr style="@offeredCls" data-subject-row data-subject="@row.Subject" data-has-score="@(row.HasScore ? "1" : "0")" data-offered="@(row.IsOffered ? "1" : "0")" data-group="@(groupOf != null ? groupOf(row.Subject) : "")">
+                            <td style="text-align:center;">
+                                <input type="checkbox" class="offered-check" value="@row.Subject" @(row.IsOffered ? "checked" : "")
+                                       aria-label="Offer @row.Subject" />
+                            </td>
+                            <td>@row.Subject @(row.HasScore ? "" : "")</td>
                             <td>
                                 <input type="number" name="ca_@row.Subject" value="@(row.CA > 0 ? row.CA.ToString("0.##") : "")"
-                                       min="0" max="30" step="0.5"
+                                       min="0" max="30" step="0.5" @(row.IsOffered ? "" : "disabled")
                                        style="width: 100%; padding: 7px; border: 1px solid #e2e8f0; border-radius: 6px;" />
                             </td>
                             <td>
                                 <input type="number" name="exam_@row.Subject" value="@(row.Exam > 0 ? row.Exam.ToString("0.##") : "")"
-                                       min="0" max="70" step="0.5"
+                                       min="0" max="70" step="0.5" @(row.IsOffered ? "" : "disabled")
                                        style="width: 100%; padding: 7px; border: 1px solid #e2e8f0; border-radius: 6px;" />
                             </td>
                             <td style="text-align: center; font-weight: 600;">@row.Total.ToString("0.##")</td>
@@ -86,6 +154,7 @@
                 </tbody>
             </table>
         </div>
+        <p style="color:#8a9bb0; font-size:0.82rem; margin-top:8px;">A subject that already has a score this term stays on the card even if you untick it â€” clear its scores first if you really want it removed.</p>
 
         <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 8px;">Attendance</h3>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
@@ -139,7 +208,7 @@
                                 <select name="@trait.Name" style="width: 100%; padding: 7px; border: 1px solid #e2e8f0; border-radius: 6px;">
                                     @for (var rating = 5; rating >= 1; rating--)
                                     {
-                                        <option value="@rating" selected="@(rating == current)">@rating — @Grades.RatingLabel(rating)</option>
+                                        <option value="@rating" selected="@(rating == current)">@rating â€” @Grades.RatingLabel(rating)</option>
                                     }
                                 </select>
                             </td>
@@ -171,16 +240,112 @@
             <a href="/Teacher/ReportCards?className=@Uri.EscapeDataString(student.ClassName)&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
                class="btn btn-outline">Cancel</a>
         </div>
+        </fieldset>
     </form>
 
     @if (card != null)
     {
-        <form method="post" asp-action="TogglePublish" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="id" value="@card.Id" />
-            <button type="submit" class="btn @(card.IsPublished ? "btn-outline" : "btn-primary")">
-                @(card.IsPublished ? "Unpublish (hide from student and parent)" : "Publish to Student & Parent")
-            </button>
-        </form>
+        <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+            <h3 style="font-size: 1rem; color: #722f37; margin: 0 0 10px;">Signatures</h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px;">
+                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; @(card.IsTeacherSigned ? "background:#f0fdf4; border-color:#bbf7d0;" : "")">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #8a9bb0;">Class Teacher</div>
+                    @if (card.IsTeacherSigned)
+                    {
+                        <div style="font-weight: 600; margin-top: 4px;">@card.TeacherSignature</div>
+                        <div style="font-size: 0.78rem; color: #6b7280;">Signed @card.TeacherSignedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</div>
+                    }
+                    else
+                    {
+                        <div style="margin-top: 4px;">
+                            <form method="post" asp-action="SignReportCard" style="margin:0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@card.Id" />
+                                <button type="submit" class="btn btn-gold" style="padding: 6px 12px; font-size: 0.82rem;">Sign this sheet</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+
+                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; @(card.IsProprietorSigned ? "background:#f0fdf4; border-color:#bbf7d0;" : "")">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #8a9bb0;">Proprietor</div>
+                    @if (card.IsProprietorSigned)
+                    {
+                        <div style="font-weight: 600; margin-top: 4px;">@card.ProprietorSignature</div>
+                        <div style="font-size: 0.78rem; color: #6b7280;">Signed @card.ProprietorSignedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</div>
+                    }
+                    else
+                    {
+                        <div style="margin-top: 4px; font-size: 0.82rem; color: #92400e;">
+                            Awaiting the proprietor's countersignature.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <form method="post" asp-action="TogglePublish" style="margin:0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@card.Id" />
+                <button type="submit" class="btn @(card.IsPublished ? "btn-outline" : "btn-primary")"
+                        @(card.IsPublished || (card.IsTeacherSigned && card.IsProprietorSigned) ? "" : "disabled")>
+                    @(card.IsPublished ? "Unpublish (hide from student)" : "Publish to student")
+                </button>
+                @if (!card.IsPublished && !(card.IsTeacherSigned && card.IsProprietorSigned))
+                {
+                    <span style="font-size: 0.82rem; color: #8a9bb0; margin-left: 8px;">
+                        Both signatures are needed before publishing.
+                    </span>
+                }
+            </form>
+        </div>
     }
 </div>
+
+    @section Scripts {
+    <script>
+        (function () {
+            var hidden = document.getElementById('offeredSubjects');
+            var summary = document.getElementById('offeredSummary');
+            if (!hidden) return;
+            var checks = Array.prototype.slice.call(document.querySelectorAll('.offered-check'));
+            function inputsIn(row) { return row.querySelectorAll('input[type="number"]'); }
+            function syncRow(check) {
+                var row = check.closest('tr');
+                var on = check.checked;
+                inputsIn(row).forEach(function (i) { i.disabled = !on; });
+                row.style.background = on ? '' : '#f8fafc';
+                row.style.color = on ? '' : '#94a3b8';
+            }
+            function refresh() {
+                var on = checks.filter(function (c) { return c.checked; });
+                hidden.value = on.map(function (c) { return c.value; }).join(',');
+                summary.textContent = on.length
+                    ? ('Offering ' + on.length + ' of ' + checks.length + ' curriculum subjects: ' + on.map(function (c) { return c.value; }).join(', ') + '.')
+                    : 'No subjects ticked â€” tick at least the subjects you are scoring, otherwise nothing will save.';
+            }
+            checks.forEach(function (c) { c.addEventListener('change', function () { syncRow(c); refresh(); }); });
+            var tickArmBtn = document.getElementById('tickArmBtn');
+            if (tickArmBtn) tickArmBtn.addEventListener('click', function () {
+                // Core + this student's own arm (rows carry data-group).
+                checks.forEach(function (c) {
+                    var row = c.closest('tr');
+                    var grp = row.getAttribute('data-group') || '';
+                    c.checked = grp === 'Core' || grp.toLowerCase() === '@(student.Arm?.ToLowerInvariant() ?? "")';
+                    syncRow(c);
+                }); refresh();
+            });
+            document.getElementById('tickAllBtn')?.addEventListener('click', function () {
+                checks.forEach(function (c) { c.checked = true; syncRow(c); }); refresh();
+            });
+            document.getElementById('tickScoredBtn')?.addEventListener('click', function () {
+                checks.forEach(function (c) {
+                    var row = c.closest('tr');
+                    c.checked = row.getAttribute('data-has-score') === '1' || c.checked && row.getAttribute('data-has-score') === '1';
+                    syncRow(c);
+                }); refresh();
+            });
+            refresh();
+        })();
+    </script>
+    }

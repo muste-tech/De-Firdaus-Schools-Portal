@@ -1,0 +1,229 @@
+@using DeFirdausPortal.Models
+@model StudentFormModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit Student" : "Enroll Student";
+    var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
+    var isEdit = (bool)(ViewBag.IsEdit ?? Model.IsEdit);
+    var existingPhoto = ViewBag.ExistingPhoto as string;
+    var admissionNo = ViewBag.AdmissionNo as string;
+    var backUrl = isEdit ? "/Secretary/Students" : "/Secretary/Students";
+}
+
+<div class="card" style="max-width: 860px;">
+    <div class="card-header">
+        <h2 class="card-title">@(isEdit ? $"Edit {Model.FirstName} {Model.LastName}" : "Enroll New Student")</h2>
+        <a href="@backUrl" class="btn btn-outline">← Back to Students</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(admissionNo))
+    {
+        <p style="color:#8a9bb0; font-size:0.88rem; margin-bottom:14px;">Admission No: <strong>@admissionNo</strong></p>
+    }
+
+    <p style="color:#64748b; font-size:0.88rem; line-height:1.6; margin-bottom:18px;">
+        This is the school's one student form — used for enrolling and for editing, whoever is signed in.
+        Fields marked * are required. Anything you type is kept if a mistake is reported.
+    </p>
+
+    <form method="post" asp-action="Save" enctype="multipart/form-data" id="studentForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@Model.Id" />
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:15px;">
+            <div>
+                <label>First Name *</label>
+                <input type="text" name="FirstName" value="@Model.FirstName" required autocomplete="given-name"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Last Name *</label>
+                <input type="text" name="LastName" value="@Model.LastName" required autocomplete="family-name"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Middle Name</label>
+                <input type="text" name="MiddleName" value="@Model.MiddleName"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Gender *</label>
+                <select name="Gender" required style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+                    <option value="">Select Gender</option>
+                    <option value="Male" selected="@(Model.Gender == "Male")">Male</option>
+                    <option value="Female" selected="@(Model.Gender == "Female")">Female</option>
+                </select>
+            </div>
+            <div>
+                <label>Date of Birth *</label>
+                <input type="date" name="DateOfBirth" value="@Model.DateOfBirth.ToString("yyyy-MM-dd")" required
+                       max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Class *</label>
+                <select name="ClassName" id="classSelect" required style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+                    <option value="">Select Class</option>
+                    @foreach (var cls in classes)
+                    {
+                        <option value="@cls" selected="@(cls == Model.ClassName)">@cls</option>
+                    }
+                </select>
+                <small id="classHint" style="color:#64748b;"></small>
+            </div>
+            <div>
+                <label>Section</label>
+                <input type="text" name="Section" value="@Model.Section" placeholder="A"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div id="armField" style="@(SchoolClasses.IsSeniorSecondary(Model.ClassName) ? "" : "display:none;")">
+                <label>Class Arm (SS 1–3 only)</label>
+                <select name="Arm" id="armSelect" style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+                    <option value="">Select arm — Science / Arts / Commercial</option>
+                    @foreach (var arm in (string[])(ViewBag.Arms ?? SchoolClasses.Arms))
+                    {
+                        <option value="@arm" selected="@(string.Equals(arm, Model.Arm, StringComparison.OrdinalIgnoreCase))">@arm</option>
+                    }
+                </select>
+                <small style="color:#64748b;">Senior Secondary only. This arm decides which subjects are pre-ticked on the student's report sheet (the class teacher can still adjust per student).</small>
+            </div>
+            <div>
+                <label>Session</label>
+                <input type="text" name="Session" value="@Model.Session" placeholder="2025/2026"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Phone Number (student, optional)</label>
+                <input type="tel" name="PhoneNumber" value="@Model.PhoneNumber" autocomplete="tel"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Religion</label>
+                <input type="text" name="Religion" value="@Model.Religion"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Login Email <span style="color:#94a3b8; font-weight:400;">(optional)</span></label>
+                <input type="email" name="Email" value="@Model.Email" placeholder="leave blank to use the admission number"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+                @if (!isEdit)
+                {
+                    <small style="color:#64748b;">Blank = they'll sign in with their admission number (e.g. dfes-2026-0007@@defirdausschool.edu.ng).</small>
+                }
+            </div>
+            <div>
+                <label>Address</label>
+                <input type="text" name="Address" value="@Model.Address"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+        </div>
+
+        <h3 style="font-size:1rem; color:#722f37; margin:24px 0 10px;">Parent / Guardian</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:15px;">
+            <div>
+                <label>Parent/Guardian Name *</label>
+                <input type="text" name="ParentName" value="@Model.ParentName" required
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+            <div>
+                <label>Parent Phone *</label>
+                <input type="tel" name="ParentPhone" value="@Model.ParentPhone" required autocomplete="tel"
+                       style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            </div>
+        </div>
+
+        <h3 style="font-size:1rem; color:#722f37; margin:24px 0 10px;">Student Photo</h3>
+        @if (!string.IsNullOrWhiteSpace(existingPhoto))
+        {
+            <div style="margin-bottom:10px;">
+                <img src="@existingPhoto" alt="Student photo" style="width:92px; height:92px; object-fit:cover; border-radius:8px; border:1px solid #e2e8f0;" />
+                <small style="color:#64748b; display:block; margin-top:4px;">Current photo. Choose a new one below only if you want to replace it.</small>
+            </div>
+        }
+        <div>
+            <label>@(isEdit ? "Replace Photo (optional)" : "Student Photo (Optional)")</label>
+            <input type="file" name="photo" accept="image/*"
+                   style="width:100%; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+            <small style="color:#64748b;">JPG, PNG or WebP, up to 5 MB.</small>
+        </div>
+
+        <h3 style="font-size:1rem; color:#722f37; margin:24px 0 10px;">Login Password</h3>
+        <p style="color:#64748b; font-size:0.88rem; line-height:1.6; margin-bottom:12px;">
+            @if (isEdit)
+            {
+                <span>Leave both password boxes <strong>blank to keep the student's current password</strong>. Only fill them in if you are deliberately setting a new one for them.</span>
+            }
+            else
+            {
+                <span>Type a password the student can <strong>actually remember</strong> (e.g. their favourite word + a number, 8+ characters) and give it to them privately — they will be asked to change it at first sign-in. Leave blank only if you want the portal to make a short, easy-to-say one for you; it is shown once on the next screen.</span>
+            }
+        </p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:15px;">
+            <div>
+                <label>@(isEdit ? "New Password (leave blank to keep current)" : "Password")</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="password" id="pw1" name="Password" autocomplete="new-password" minlength="8"
+                           style="flex:1; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+                    <button type="button" class="btn btn-outline" onclick="togglePw('pw1',this)" style="padding:8px 10px;">Show</button>
+                </div>
+            </div>
+            <div>
+                <label>@(isEdit ? "Confirm New Password" : "Confirm Password")</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="password" id="pw2" name="ConfirmPassword" autocomplete="new-password" minlength="8"
+                           style="flex:1; padding:8px; border:1px solid #e2e8f0; border-radius:8px;" />
+                    <button type="button" class="btn btn-outline" onclick="togglePw('pw2',this)" style="padding:8px 10px;">Show</button>
+                </div>
+                <small id="pwMatch" style="color:#64748b;"></small>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:24px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-gold" id="submitBtn">@(isEdit ? "✓ Save Changes" : "✓ Enroll Student")</button>
+            <a href="@backUrl" class="btn btn-outline">Cancel</a>
+        </div>
+        <p id="leaveWarning" style="color:#92400e; font-size:0.85rem; margin-top:10px; display:none;">⚠ You have unsaved changes — leaving this page will lose what you typed.</p>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePw(id, btn) {
+            var f = document.getElementById(id);
+            var show = f.type === 'password';
+            f.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
+        }
+        (function () {
+            var cls = document.getElementById('classSelect');
+            var hint = document.getElementById('classHint');
+            var armField = document.getElementById('armField');
+            var armSelect = document.getElementById('armSelect');
+            function classHint() {
+                if (!cls.value) { hint.textContent = ''; if (armField) armField.style.display = 'none'; return; }
+                var isSS = /^SS\s/i.test(cls.value);
+                if (armField) armField.style.display = isSS ? '' : 'none';
+                if (isSS) {
+                    hint.textContent = 'Senior Secondary: pick the student’s arm above — their report sheet starts with the core subjects plus that arm’s subjects (Science, Arts or Commercial).';
+                } else {
+                    hint.textContent = '“' + cls.value + '” subjects are pre-loaded from the school curriculum — the class teacher can trim them per student on the report card.';
+                }
+            }
+            cls.addEventListener('change', classHint); classHint();
+
+            var p1 = document.getElementById('pw1'), p2 = document.getElementById('pw2'), m = document.getElementById('pwMatch');
+            function match() {
+                if (!p1.value && !p2.value) { m.textContent = ''; m.style.color = '#64748b'; return; }
+                if (p1.value === p2.value) { m.textContent = '✓ Passwords match.'; m.style.color = '#166534'; }
+                else { m.textContent = '✗ Passwords do not match yet.'; m.style.color = '#991b1b'; }
+            }
+            p1.addEventListener('input', match); p2.addEventListener('input', match);
+
+            var form = document.getElementById('studentForm');
+            var warn = document.getElementById('leaveWarning');
+            var dirty = false;
+            form.addEventListener('input', function () { dirty = true; warn.style.display = 'block'; });
+            form.addEventListener('submit', function () { dirty = false; });
+            window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+        })();
+    </script>
+}

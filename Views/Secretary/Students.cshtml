@@ -8,7 +8,7 @@
 <div class="card">
     <div class="card-header">
         <h2 class="card-title">Student List</h2>
-        <a href="/Secretary/CreateStudent" class="btn btn-gold">+ Enroll Student</a>
+        <a href="/Students/Form" class="btn btn-gold">+ Enroll Student</a>
     </div>
 
     <div style="margin-bottom: 20px; display: flex; gap: 10px;">
@@ -50,7 +50,7 @@
                             <td><span class="badge @(student.IsActive ? "badge-success" : "badge-danger")">@(student.IsActive ? "Active" : "Inactive")</span></td>
                             <td>
                                 <a href="/Secretary/StudentDetails/@student.Id" class="btn btn-sm btn-outline">View</a>
-                                <a href="/Secretary/EditStudent/@student.Id" class="btn btn-sm btn-outline">Edit</a>
+                                <a href="/Students/Form/@student.Id" class="btn btn-sm btn-outline">Edit</a>
                             </td>
                         </tr>
                     }

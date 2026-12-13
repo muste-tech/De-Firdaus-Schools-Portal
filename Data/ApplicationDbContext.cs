@@ -139,6 +139,23 @@ namespace DeFirdausPortal.Data
             builder.Entity<Result>()
                 .HasIndex(r => new { r.StudentId, r.Subject, r.Term, r.Session })
                 .IsUnique();
+
+            // ---- Query indexes --------------------------------------------------
+            // These tables are filtered and sorted on almost every portal page, so index the
+            // columns the queries actually use rather than leaning on full scans.
+            builder.Entity<AttendanceRecord>()
+                .HasIndex(a => new { a.StudentId, a.Term, a.Session });
+
+            builder.Entity<AttendanceRecord>()
+                .HasIndex(a => new { a.ClassName, a.Date });
+
+            builder.Entity<AttendanceRecord>()
+                .HasIndex(a => a.WeekStart);
+
+            builder.Entity<LoginAudit>().HasIndex(l => l.Timestamp);
+            builder.Entity<NavigationAudit>().HasIndex(n => n.Timestamp);
+            builder.Entity<ReportCard>().HasIndex(c => new { c.ClassName, c.IsPublished });
+            builder.Entity<Student>().HasIndex(s => new { s.ClassName, s.IsActive });
         }
     }
 }

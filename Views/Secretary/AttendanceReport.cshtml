@@ -1,23 +1,42 @@
 @using DeFirdausPortal.Models
+@using DeFirdausPortal.Helpers
 @model List<AttendanceRecord>
 @{
     ViewData["Title"] = "Attendance Report";
     var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
-    var terms   = ViewBag.Terms as string[] ?? Terms.All;
-    var byClass = Model?.GroupBy(a => a.ClassName)
-                        .Select(g => new { Class = g.Key, Total = g.Count(), Present = g.Count(x => x.Status == "Present") })
-                        .OrderBy(g => g.Class).ToList();
+    var terms = ViewBag.Terms as string[] ?? Terms.All;
+    var sessions = ViewBag.Sessions as List<string> ?? new List<string>();
+    var groups = ViewBag.Groups as List<AttendanceGroup> ?? new List<AttendanceGroup>();
+    var view = ViewBag.View as string ?? AttendanceReportHelper.ViewDay;
+    string Tab(string v, string label) =>
+        $"<a href=\"?view={v}&className={Uri.EscapeDataString(ViewBag.SelectedClass?.ToString() ?? "")}&term={Uri.EscapeDataString(ViewBag.SelectedTerm?.ToString() ?? "")}&session={Uri.EscapeDataString(ViewBag.SelectedSession?.ToString() ?? "")}\" class=\"btn {(view == v ? "btn-gold" : "btn-outline")}\" style=\"padding:7px 14px;\">{label}</a>";
 }
 
 <div class="card">
     <div class="card-header">
         <h2 class="card-title">Attendance Report</h2>
+        <span style="color:#8a9bb0; font-size:0.85rem;">@(Model?.Count ?? 0) record(s)@(groups.Count > 0 ? $" in {groups.Count} {(view == "term" ? "term(s)" : view == "week" ? "week(s)" : "day(s)")}" : "")</span>
     </div>
 
-    <form method="get" style="display: flex; gap: 12px; flex-wrap: wrap; padding: 0 0 20px 0; align-items: end;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;" role="tablist" aria-label="Attendance grouping">
+        @Html.Raw(Tab(AttendanceReportHelper.ViewDay, "📅 By Day"))
+        @Html.Raw(Tab(AttendanceReportHelper.ViewWeek, "🗓 By Week"))
+        @Html.Raw(Tab(AttendanceReportHelper.ViewTerm, "🎓 By Term"))
+    </div>
+    <p style="color:#64748b; font-size:0.88rem; line-height:1.6; margin-bottom:14px;">
+        @if (view == "week")
+        { <span>One row per school week (Mon–Fri): totals first, then the newest days underneath so you can drill in without scrolling past months of rows. Filter by term/session to look at a closed period.</span> }
+        else if (view == "term")
+        { <span>One row per term in the session, with the session totals at the top — the quickest way to answer “how did this term go overall?”</span> }
+        else
+        { <span>One register per day, newest first — exactly what was marked that morning. Use Week or Term above for summaries.</span> }
+    </p>
+
+    <form method="get" style="display:flex; gap:12px; flex-wrap:wrap; padding:0 0 20px 0; align-items:end;">
+        <input type="hidden" name="view" value="@view" />
         <div>
-            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
-            <select name="className" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <label style="display:block; font-size:13px; margin-bottom:4px;">Class</label>
+            <select name="className" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
                 <option value="">All classes</option>
                 @foreach (var c in classes)
                 {
@@ -26,8 +45,8 @@
             </select>
         </div>
         <div>
-            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Term</label>
-            <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <label style="display:block; font-size:13px; margin-bottom:4px;">Term</label>
+            <select name="term" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
                 <option value="">All terms</option>
                 @foreach (var t in terms)
                 {
@@ -35,41 +54,101 @@
                 }
             </select>
         </div>
-        <button type="submit" class="btn btn-gold" style="padding: 9px 20px;">Filter</button>
+        <div>
+            <label style="display:block; font-size:13px; margin-bottom:4px;">Session</label>
+            <select name="session" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+                <option value="">All sessions</option>
+                @foreach (var s in sessions)
+                {
+                    <option value="@s" selected="@(ViewBag.SelectedSession == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-gold" style="padding:9px 20px;">Filter</button>
+        <a href="/Secretary/AttendanceReport" class="btn btn-outline" style="padding:9px 16px;">Clear</a>
     </form>
 
-    @if (byClass != null && byClass.Count > 0)
+    @if (groups.Count == 0)
     {
-        <div class="table-wrap" style="margin-bottom: 24px;">
+        <p style="padding:20px; text-align:center; color:#8a9bb0;">No attendance records match this filter yet — teachers mark the register by day, so try the Day view, or widen the term/session.</p>
+    }
+    else if (view == AttendanceReportHelper.ViewDay)
+    {
+        foreach (var g in groups)
+        {
+            <details style="border:1px solid #e2e8f0; border-radius:8px; margin-bottom:12px; padding:12px 16px;" @(g == groups.First() ? "open" : "")>
+                <summary style="cursor:pointer; font-weight:600; color:#722f37;">
+                    @g.Label
+                    <span style="color:#64748b; font-weight:400; font-size:0.85rem;">— @g.Total marked · @g.Present present · @g.Late late · @g.Absent absent · @g.Rate.ToString("N1")% attendance</span>
+                </summary>
+                <div class="table-wrap" style="margin-top:12px;">
+                    <table>
+                        <thead><tr><th>Student</th><th>Class</th><th>Status</th><th>Marked By</th><th>Term</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in g.Records)
+                            {
+                                <tr>
+                                    <td>@a.Student?.FirstName @a.Student?.LastName</td>
+                                    <td>@a.ClassName</td>
+                                    <td><span class="badge @(a.Status == "Present" ? "badge-success" : a.Status == "Late" ? "badge-warning" : "badge-danger")">@a.Status</span></td>
+                                    <td>@a.MarkedBy</td>
+                                    <td>@a.Term</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        }
+    }
+    else
+    {
+        <div class="table-wrap" style="margin-bottom:24px;">
             <table>
                 <thead>
-                    <tr><th>Class</th><th>Records</th><th>Present</th><th>Rate</th></tr>
+                    <tr>
+                        <th>@(view == "week" ? "Week" : "Term")</th><th>Days / Records</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance Rate</th>
+                    </tr>
                 </thead>
                 <tbody>
-                    @foreach (var row in byClass)
+                    @foreach (var g in groups)
                     {
-                        var rate = row.Total == 0 ? 0 : (row.Present * 100.0 / row.Total);
                         <tr>
-                            <td>@row.Class</td>
-                            <td>@row.Total</td>
-                            <td>@row.Present</td>
-                            <td>@rate.ToString("N1")%</td>
+                            <td><strong>@g.Label</strong></td>
+                            <td>@g.Total</td>
+                            <td>@g.Present</td>
+                            <td>@g.Late</td>
+                            <td>@g.Absent</td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="min-width:52px;">@g.Rate.ToString("N1")%</span>
+                                    <span style="flex:1; height:8px; background:#f1e4e6; border-radius:99px; overflow:hidden;">
+                                        <span style="display:block; height:100%; width:@g.Rate.ToString("N0")%; background:#722f37;"></span>
+                                    </span>
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>
+                <tfoot>
+                    <tr style="background:#fdf7f2; font-weight:600;">
+                        <td>@(view == "week" ? "All weeks shown" : "Whole period")</td>
+                        <td>@groups.Sum(g => g.Total)</td><td>@groups.Sum(g => g.Present)</td><td>@groups.Sum(g => g.Late)</td><td>@groups.Sum(g => g.Absent)</td>
+                        <td>@((groups.Sum(g => g.Present) + groups.Sum(g => g.Late)) * 100.0 / Math.Max(groups.Sum(g => g.Total), 1)).ToString("N1")%</td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 
+        <h3 style="font-size:1rem; color:#722f37; margin:18px 0 10px;">Newest days in this view</h3>
         <div class="table-wrap">
             <table>
-                <thead>
-                    <tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th><th>Marked By</th></tr>
-                </thead>
+                <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th><th>Marked By</th></tr></thead>
                 <tbody>
-                    @foreach (var a in Model!.Take(200))
+                    @foreach (var a in Model!.Take(100))
                     {
                         <tr>
-                            <td>@a.Date.ToString("MMM dd, yyyy")</td>
+                            <td>@a.Date.ToString("ddd dd MMM yyyy")</td>
                             <td>@a.Student?.FirstName @a.Student?.LastName</td>
                             <td>@a.ClassName</td>
                             <td><span class="badge @(a.Status == "Present" ? "badge-success" : a.Status == "Late" ? "badge-warning" : "badge-danger")">@a.Status</span></td>
@@ -79,9 +158,6 @@
                 </tbody>
             </table>
         </div>
-    }
-    else
-    {
-        <p style="padding: 20px; text-align: center;">No attendance records found.</p>
+        <p style="color:#8a9bb0; font-size:0.85rem; margin-top:8px;">Showing the 100 most recent rows for spot-checking — the summary above covers everything that matches your filter.</p>
     }
 </div>

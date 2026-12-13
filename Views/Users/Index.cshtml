@@ -2,35 +2,29 @@
 @model List<ApplicationUser>
 
 @{
-    ViewData["Title"] = "User Management";
+    ViewData["Title"] = "Teachers";
     var role    = ViewBag.Role as string;
     var search  = ViewBag.Search as string;
-    var roles   = ViewBag.Roles as string[] ?? Array.Empty<string>();
-    var singletons = ViewBag.ExistingSingletons as List<string> ?? new List<string>();
+    var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
     var singletonRoles = new[] { Roles.Admin, Roles.Proprietor, Roles.Secretary };
 }
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">User Accounts</h2>
-        <a href="/Users/Create" class="btn btn-gold">+ Create Account</a>
+        <h2 class="card-title">Teachers</h2>
+        <a href="/Users/Create" class="btn btn-gold">+ Create Teacher</a>
     </div>
 
     <div style="background: #fdfaf7; border-left: 3px solid #d4a574; padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; font-size: 0.88rem; color: #7a6a62;">
         <strong>Account rules:</strong>
-        one Admin, one Proprietor and one Secretary — these cannot be duplicated or deleted.
-        Teacher and Student accounts can be created and removed freely.
-        Students cannot create accounts.
+        one Admin, one Proprietor and one Secretary — these cannot be duplicated, deleted or have their
+        password reset here. <strong>Create Teacher</strong> is the only creation on this screen;
+        <strong>students are enrolled on the <a href="/Students/Form">shared student form</a></strong>.
+        Resetting a password here lets you type a memorable one the person can actually remember, or
+        generate a short easy-to-say one — either way they must choose their own at next sign-in.
     </div>
 
     <form method="get" asp-action="Index" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-        <select name="role" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <option value="">All roles</option>
-            @foreach (var r in roles)
-            {
-                <option value="@r" selected="@(r == role)">@r</option>
-            }
-        </select>
         <input type="text" name="search" value="@search" placeholder="Search name or email"
                style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; min-width: 220px;" />
         <button type="submit" class="btn btn-outline">Filter</button>
@@ -50,7 +44,7 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Status</th>
-                        <th style="width: 320px;">Actions</th>
+                        <th style="width: 380px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -58,7 +52,13 @@
                     {
                         var isSingleton = singletonRoles.Contains(user.Role);
                         <tr>
-                            <td>@user.FullName</td>
+                            <td>
+                                @user.FullName
+                                @if (user.Role == Roles.Teacher)
+                                {
+                                    <div style="font-size: 0.78rem; color: #8a9bb0;">Assign a class below</div>
+                                }
+                            </td>
                             <td>@user.Email</td>
                             <td>
                                 <span class="badge @(isSingleton ? "badge-blue" : "badge-success")">@user.Role</span>
@@ -77,6 +77,23 @@
                                 }
                                 else
                                 {
+                                    @if (user.Role == Roles.Teacher)
+                                    {
+                                        <form method="post" asp-action="AssignClass" style="display: inline-flex; gap: 6px; margin-bottom: 4px;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <select name="className" style="padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.78rem;">
+                                                @foreach (var cls in classes)
+                                                {
+                                                    <option value="@cls">@cls</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">
+                                                Assign
+                                            </button>
+                                        </form>
+                                    }
+
                                     <form method="post" asp-action="Toggle" style="display: inline;">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
@@ -85,16 +102,21 @@
                                         </button>
                                     </form>
 
-                                    <form method="post" asp-action="ResetPassword" style="display: inline;">
+                                    <form method="post" asp-action="ResetPassword" style="display:inline-flex; gap:4px; flex-wrap:wrap;"
+                                          onsubmit="return confirmReset(this);">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
+                                        <input type="password" name="newPassword" id="resetpw-@user.Id" autocomplete="new-password" minlength="8"
+                                               placeholder="New password (or blank = generate)"
+                                               style="padding:4px 8px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.78rem; width:190px;" />
+                                        <button type="button" class="btn btn-sm btn-outline" style="padding:4px 8px; font-size:0.78rem;" onclick="toggleResetPw('@user.Id',this)">Show</button>
                                         <button type="submit" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">
                                             Reset Password
                                         </button>
                                     </form>
 
                                     <form method="post" asp-action="Delete" style="display: inline;"
-                                          onsubmit="return confirm('Delete @user.FullName? Their student/teacher record will be removed too.');">
+                                          onsubmit="return confirm('Delete @user.FullName? Their teacher record will be removed too.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline"
@@ -112,3 +134,23 @@
         <p style="margin-top: 15px; color: #8a9bb0; font-size: 0.9rem;">Total: <strong>@Model.Count</strong> account(s)</p>
     }
 </div>
+
+@section Scripts {
+    <script>
+        function toggleResetPw(id, btn) {
+            var f = document.getElementById('resetpw-' + id);
+            if (!f) return;
+            var show = f.type === 'password';
+            f.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
+        }
+        function confirmReset(form) {
+            var pw = form.querySelector('input[name="newPassword"]');
+            var v = pw && pw.value ? pw.value : '';
+            if (v && v.length < 8) { alert('That password is too short — use at least 8 characters the person can remember, or leave it blank to generate an easy-to-say one.'); return false; }
+            return confirm(v
+                ? 'Reset this account\u2019s password to the one you typed? They will be asked to change it at next sign-in. Make sure you\u2019ve told them privately first.'
+                : 'Reset this account\u2019s password to a short generated one? It will be shown once on the next screen — write it down to hand over, and they must change it at next sign-in.');
+        }
+    </script>
+}

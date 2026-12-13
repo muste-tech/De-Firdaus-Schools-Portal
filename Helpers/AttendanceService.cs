@@ -63,6 +63,11 @@ namespace DeFirdausPortal.Helpers
             var card = await db.ReportCards.FirstOrDefaultAsync(c =>
                 c.StudentId == studentId && c.Term == term && c.Session == session, ct);
 
+            // Signed/published sheets are locked: attendance corrections must not
+            // silently rewrite an attested report card.
+            if (card != null && card.IsLocked)
+                return summary;
+
             if (card == null)
             {
                 card = new ReportCard

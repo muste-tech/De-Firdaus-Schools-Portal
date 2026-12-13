@@ -37,14 +37,32 @@ namespace DeFirdausPortal.Models
         public string TeacherRemark    { get; set; } = string.Empty;
         public string ProprietorRemark { get; set; } = string.Empty;
 
-        /// <summary>When true, the student and their parent can see this report card.</summary>
+        /// <summary>
+        /// Signatures. The teacher signs the sheet before it can be published; the proprietor
+        /// countersigns it afterwards. A signature is the signer's name captured with the moment
+        /// it was applied, which is enough to show who attested to the sheet and when.
+        /// </summary>
+        public string?   TeacherSignature    { get; set; }
+        public DateTime? TeacherSignedAt     { get; set; }
+        public string?   ProprietorSignature { get; set; }
+        public DateTime? ProprietorSignedAt  { get; set; }
+
+        public bool IsTeacherSigned    => !string.IsNullOrWhiteSpace(TeacherSignature);
+        public bool IsProprietorSigned => !string.IsNullOrWhiteSpace(ProprietorSignature);
+
+        /// <summary>
+        /// Once either signature is present the sheet is attested: scores, behaviour,
+        /// attendance figures and remarks may no longer be changed by the teacher.
+        /// (Unpublish alone does not unlock it — the signature must be removed first,
+        /// which only happens through an explicit unsign flow.)
+        /// </summary>
+        public bool IsLocked => IsTeacherSigned || IsProprietorSigned || IsPublished;
+
+        /// <summary>When true, the student can see this report card in the portal.</summary>
         public bool IsPublished { get; set; }
 
         /// <summary>When the student opened this card in the portal (null = not yet seen).</summary>
         public DateTime? StudentViewedAt { get; set; }
-
-        /// <summary>When a parent opened this card in the portal (null = not yet seen).</summary>
-        public DateTime? ParentViewedAt { get; set; }
 
         public string    EnteredBy { get; set; } = string.Empty;
         public DateTime  CreatedAt { get; set; } = DateTime.UtcNow;

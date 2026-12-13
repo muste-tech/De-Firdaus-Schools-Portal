@@ -53,24 +53,44 @@ namespace DeFirdausPortal.Helpers
                 .Where(r => classmateIds.Contains(r.StudentId) && r.Session == session)
                 .ToListAsync();
 
+            // Build each classmate's subject rows once: they are needed both for the overall
+            // position and (on a 3rd-term card) for the per-subject positions.
+            var classmateRows = classmates.ToDictionary(
+                c => c.Id,
+                c => ReportCardBuilder.BuildSubjects(
+                    CurriculumCatalog.SubjectsFor(c.ClassName)
+                        .Select(n => new Subject { Name = n, ClassName = c.ClassName }),
+                    classResults.Where(r => r.StudentId == c.Id),
+                    term, session));
+
             var ranked = classmates
-                .Select(c => new
-                {
-                    c.Id,
-                    Total = ReportCardBuilder.DisplayTotal(
-                        ReportCardBuilder.BuildSubjects(
-                            CurriculumCatalog.SubjectsFor(c.ClassName)
-                                .Select(n => new Subject { Name = n, ClassName = c.ClassName }),
-                            classResults.Where(r => r.StudentId == c.Id),
-                            term, session),
-                        term)
-                })
+                .Select(c => new { c.Id, Total = ReportCardBuilder.DisplayTotal(classmateRows[c.Id], term) })
                 .Where(x => x.Total > 0)
                 .OrderByDescending(x => x.Total)
                 .ToList();
 
             var myTotal  = ranked.FirstOrDefault(r => r.Id == student.Id)?.Total ?? 0;
             var position = myTotal > 0 ? 1 + ranked.Count(r => r.Total > myTotal) : 0;
+
+            // Per-subject position: only meaningful at the end of the session, when each
+            // subject has a cumulative total to compare across the class.
+            if (cumulative)
+            {
+                foreach (var row in rows.Where(r => r.HasScore))
+                {
+                    var classScores = classmateRows.Values
+                        .Select(list => list.FirstOrDefault(x =>
+                            string.Equals(x.Subject, row.Subject, StringComparison.OrdinalIgnoreCase)))
+                        .Where(x => x is { HasScore: true })
+                        .Select(x => x!.CumTotal)
+                        .ToList();
+
+                    row.SubjectClassSize = classScores.Count;
+                    row.SubjectPosition  = classScores.Count == 0
+                        ? 0
+                        : 1 + classScores.Count(score => score > row.CumTotal);
+                }
+            }
 
             // Behaviour / attendance record, if the teacher has saved one.
             var assessment = await db.ReportCards.FirstOrDefaultAsync(c =>
@@ -107,27 +127,21 @@ namespace DeFirdausPortal.Helpers
         }
 
         /// <summary>
-        /// Records that a card was opened in the portal, so the teacher can see who has
-        /// checked their report sheet. Only the first view timestamp is kept.
+        /// Records that a card was opened in the portal, so the teacher can see which sheets
+        /// the student has checked. Only the first view timestamp is kept.
         /// </summary>
         public static async Task MarkViewedAsync(
-            ApplicationDbContext db, int studentId, string term, string session, bool byParent)
+            ApplicationDbContext db, int studentId, string term, string session)
         {
             var card = await db.ReportCards.FirstOrDefaultAsync(c =>
                 c.StudentId == studentId && c.Term == term && c.Session == session && c.IsPublished);
             if (card == null) return;
 
-            var now = DateTime.UtcNow;
-            if (byParent)
+            if (card.StudentViewedAt == null)
             {
-                if (card.ParentViewedAt == null) card.ParentViewedAt = now;
+                card.StudentViewedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
             }
-            else
-            {
-                if (card.StudentViewedAt == null) card.StudentViewedAt = now;
-            }
-
-            await db.SaveChangesAsync();
         }
     }
 }

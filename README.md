@@ -70,11 +70,12 @@ reviewed immediately. **All demo passwords are `demo1234!`**
 | Teacher | `teacher@demo.defirdaus.local` |
 | Secretary | `secretary@demo.defirdaus.local` |
 | Student | `student@demo.defirdaus.local` |
-| Parent | `parent@demo.defirdaus.local` |
+
+In Development the sign-in page lists these accounts under **Other accounts to sign in with** — click a
+row to fill in its email, password and role.
 
 Demo students (`student2@…` … `student6@…`) are all in JSS 2 with three terms of scores, published
-report cards and a full term of attendance. The parent login reaches the same student portal as the
-child, read-only, and can switch between children on the account.
+report cards and a full term of attendance. Each student sees only their own record.
 
 Turn sample data off with `Demo:Seed=false`; it only ever runs in Development, and it never resets the
 password of a real Admin, Proprietor or Secretary account.
@@ -82,12 +83,13 @@ password of a real Admin, Proprietor or Secretary account.
 ## Features
 
 ✅ **Authentication** — Secure login with role-based routing
-✅ **User Management** — Create, activate/deactivate accounts; exactly one Admin, Proprietor and Secretary
+✅ **User Management** — Create, activate/deactivate accounts; reset teacher/student passwords; assign classes; exactly one Admin, Proprietor and Secretary
 ✅ **Student Management** — Enrol students; each student is enrolled in their class's subjects
 ✅ **Attendance** — Daily register per student, stored weekly (`WeekStart`) and summed per term
 ✅ **Report Cards** — CA (30) + Exam (70) per subject, three terms per session, 3rd term aggregates the session
+✅ **Two-Party Signing** — The class teacher signs a report sheet, then the proprietor countersigns; a card cannot be published until both have signed
+✅ **Staff Password Reset** — Admin, Proprietor and Secretary can reset teacher and student passwords and assign classes
 ✅ **Automatic Remarks** — Class position, teacher remark and proprietor remark
-✅ **View Tracking** — Teachers can see which students and parents have opened each report card
 ✅ **Subjects** — A real `Subjects` table per class, with a `StudentSubjects` list of what each student offers
 ✅ **Admissions** — Online application form with payment
 ✅ **Payments** — Recorded by the school office (Paystack/Flutterwave checkout is planned, not live)
@@ -98,6 +100,18 @@ password of a real Admin, Proprietor or Secretary account.
 
 > **Simulated / planned (not live):** online payment checkout (Paystack, Flutterwave), report-sheet
 > payment and automated teacher salary payouts. These records are entered manually today.
+
+## Report Card Signing
+
+Publishing a report card is a two-signature workflow, enforced on the server:
+
+1. The class teacher enters the scores and clicks **Sign this sheet**.
+2. The Proprietor opens **Report Cards**, reviews the sheet and clicks **Countersign**.
+3. The teacher can now **Publish**. Until both signatures are present, the publish button is
+   disabled and the server rejects the request.
+
+Each signature stores the signer's name and the date/time, and both are printed at the foot of the
+report sheet. Unpublishing a card hides it from the student again.
 
 ## Project Structure
 
@@ -165,19 +179,21 @@ Update `/appsettings.json` with your school details when ready:
 ### Teacher Dashboard
 - Mark daily attendance, with per-student weekly and term reports
 - Enter report cards: CA (30) and Exam (70) per subject, plus behaviour ratings
-- See which students and parents have opened each report card
+- Sign a report sheet as the class teacher
+- Publish a card once the proprietor has countersigned it
+- See which students have opened each report card
 - View class performance and positions
 
-### Student / Parent Portal
-One read-only portal serves both. A student sees their own record; a parent signs in with their own
-account and reaches the same pages for each of their children.
-- Weekly attendance view and the term totals printed on the report sheet
-- Every published report card, past and present
+### Student Portal
+A read-only portal. Each student signs in and sees only their own record:
+- Weekly, monthly and daily attendance views, plus the term totals printed on the report sheet
+- Every published report card, past and present — with both signatures shown
 - Individual subject results
 - Fee payments
 
 ### Proprietor Dashboard
 - Read-only access to all dashboards
+- Review report cards awaiting the proprietor's countersignature
 - View financial reports
 - Monitor student/staff statistics
 - Review admissions

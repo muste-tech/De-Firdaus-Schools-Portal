@@ -45,7 +45,7 @@ namespace DeFirdausPortal.Helpers
 
             if (created > 0) await db.SaveChangesAsync(ct);
 
-            // 2. Every active student offers their class's subjects.
+            // 2. Every active student offers their class's (and arm's) subjects.
             var enrolled = await EnrolAllStudentsAsync(db, ct);
 
             if (created > 0 || enrolled > 0)
@@ -55,26 +55,38 @@ namespace DeFirdausPortal.Helpers
         }
 
         /// <summary>
-        /// Gives one student the subject rows for a class. Used on enrolment and when a student
-        /// changes class. Returns the number of new <see cref="StudentSubject"/> rows.
+        /// The subject names a student in <paramref name="className"/>/(<paramref name="arm"/>)
+        /// starts out offering: the whole class curriculum for Primary/JSS, and
+        /// core + arm subjects for Senior Secondary.
+        /// </summary>
+        public static string[] DefaultOfferedFor(string? className, string? arm) =>
+            SchoolClasses.IsSeniorSecondary(className)
+                ? SeniorSecondarySubjects.OfferedFor(arm)
+                : CurriculumCatalog.SubjectsFor(className);
+
+        /// <summary>
+        /// Gives one student the subject rows they should start out offering
+        /// (their class curriculum; for SS, their core + arm). Used on enrolment
+        /// and when a student changes class/arm. Returns new rows added.
         /// </summary>
         public static async Task<int> EnrolStudentAsync(
-            ApplicationDbContext db, int studentId, string className, CancellationToken ct = default)
+            ApplicationDbContext db, int studentId, string className, string? arm = null, CancellationToken ct = default)
         {
+            var wantedNames = DefaultOfferedFor(className, arm);
+
             var subjectIds = await db.Subjects
-                .Where(s => s.ClassName == className && s.IsActive)
+                .Where(s => s.ClassName == className && s.IsActive && wantedNames.Contains(s.Name))
                 .Select(s => s.Id)
                 .ToListAsync(ct);
 
             if (subjectIds.Count == 0) return 0;
 
-            var already = await db.StudentSubjects
+            var existing = await db.StudentSubjects
                 .Where(ss => ss.StudentId == studentId && subjectIds.Contains(ss.SubjectId))
-                .Select(ss => ss.SubjectId)
                 .ToListAsync(ct);
 
             var added = 0;
-            foreach (var subjectId in subjectIds.Except(already))
+            foreach (var subjectId in subjectIds.Except(existing.Select(o => o.SubjectId)))
             {
                 db.StudentSubjects.Add(new StudentSubject
                 {
@@ -85,13 +97,22 @@ namespace DeFirdausPortal.Helpers
                 added++;
             }
 
+            // Rows that existed but were inactive (e.g. the student moved onto this
+            // arm/class after having them unticked) come back on.
+            foreach (var offer in existing.Where(o => !o.IsActive))
+            {
+                offer.IsActive = true;
+                added++;
+            }
+
             if (added > 0) await db.SaveChangesAsync(ct);
             return added;
         }
 
         /// <summary>
-        /// The subjects one student offers, in curriculum order. Falls back to the class
-        /// curriculum when the database has not been synced yet, so screens never come up empty.
+        /// The subjects one student currently offers (active enrolments), in curriculum
+        /// order. Falls back to the class curriculum when the database has not been
+        /// synced yet, so screens never come up empty.
         /// </summary>
         public static async Task<List<Subject>> ForStudentAsync(
             ApplicationDbContext db, Student student, CancellationToken ct = default)
@@ -104,18 +125,100 @@ namespace DeFirdausPortal.Helpers
 
             if (offered.Count == 0)
             {
-                // Not enrolled yet — return the class curriculum as transient rows.
-                return CurriculumCatalog.SubjectsFor(student.ClassName)
+                return DefaultOfferedFor(student.ClassName, student.Arm)
                     .Select(name => new Subject { Name = name, ClassName = student.ClassName })
                     .ToList();
             }
 
-            // Order to match the curriculum, then anything extra the student was given.
             var order = CurriculumCatalog.SubjectsFor(student.ClassName).ToList();
             return offered
                 .OrderBy(s => order.FindIndex(n => string.Equals(n, s.Name, StringComparison.OrdinalIgnoreCase)) is var i && i >= 0 ? i : int.MaxValue)
                 .ThenBy(s => s.Name)
                 .ToList();
+        }
+
+        /// <summary>
+        /// EVERY subject in the student's current class curriculum (the full present
+        /// school curriculum for that class), in report order — with the database
+        /// Subject row reused when one exists so ids stay real.
+        ///
+        /// This is the picker's source in the report-card entry screen: a teacher sees
+        /// the whole class curriculum, ticked for the subjects this student already
+        /// offers, and can tick/untick to choose what this class/student is actually
+        /// offering this term. Previously the entry screen only showed subjects already
+        /// enrolled at admission, so a subject nobody had ticked could never be scored.
+        /// </summary>
+        public static async Task<List<Subject>> FullCurriculumForAsync(
+            ApplicationDbContext db, Student student, CancellationToken ct = default)
+        {
+            var names = CurriculumCatalog.SubjectsFor(student.ClassName);
+
+            var rows = await db.Subjects
+                .Where(s => s.ClassName == student.ClassName && s.IsActive)
+                .ToListAsync(ct);
+
+            var byName = rows
+                .GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            return names
+                .Select(name => byName.TryGetValue(name, out var row)
+                    ? row
+                    : new Subject { Name = name, ClassName = student.ClassName })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Sets a student's offered subjects to exactly <paramref name="selectedSubjectNames"/>
+        /// (matched against the class curriculum). Subjects dropped this way are marked
+        /// inactive, not deleted, so past scores keep pointing at their enrolment row.
+        /// Returns how many offers changed.
+        /// </summary>
+        public static async Task<int> SetOfferedSubjectsAsync(
+            ApplicationDbContext db, int studentId, string className,
+            IEnumerable<string> selectedSubjectNames, CancellationToken ct = default)
+        {
+            // Make sure the Subject rows exist first (a fresh class may not be synced yet).
+            var curriculum = CurriculumCatalog.SubjectsFor(className);
+            var existingSubjects = await db.Subjects
+                .Where(s => s.ClassName == className)
+                .ToListAsync(ct);
+
+            foreach (var name in curriculum)
+            {
+                if (!existingSubjects.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var created = new Subject { Name = name, ClassName = className, IsActive = true };
+                    db.Subjects.Add(created);
+                    existingSubjects.Add(created);
+                }
+            }
+            await db.SaveChangesAsync(ct);
+
+            var wanted = new HashSet<int>(existingSubjects
+                .Where(s => selectedSubjectNames.Any(n => string.Equals(n, s.Name, StringComparison.OrdinalIgnoreCase)))
+                .Select(s => s.Id));
+
+            var offers = await db.StudentSubjects
+                .Where(ss => ss.StudentId == studentId)
+                .ToListAsync(ct);
+
+            var changed = 0;
+            foreach (var offer in offers)
+            {
+                var shouldOffer = wanted.Contains(offer.SubjectId);
+                if (offer.IsActive != shouldOffer) { offer.IsActive = shouldOffer; changed++; }
+            }
+
+            foreach (var subjectId in wanted)
+            {
+                if (offers.Any(o => o.SubjectId == subjectId)) continue;
+                db.StudentSubjects.Add(new StudentSubject { StudentId = studentId, SubjectId = subjectId, IsActive = true });
+                changed++;
+            }
+
+            if (changed > 0) await db.SaveChangesAsync(ct);
+            return changed;
         }
 
         // ---- internals ------------------------------------------------
@@ -124,12 +227,12 @@ namespace DeFirdausPortal.Helpers
         {
             var students = await db.Students
                 .Where(s => s.IsActive)
-                .Select(s => new { s.Id, s.ClassName })
+                .Select(s => new { s.Id, s.ClassName, s.Arm })
                 .ToListAsync(ct);
 
             var subjectIds = await db.Subjects
                 .Where(s => s.IsActive)
-                .Select(s => new { s.Id, s.ClassName })
+                .Select(s => new { s.Id, s.ClassName, s.Name })
                 .ToListAsync(ct);
 
             var existing = await db.StudentSubjects
@@ -139,9 +242,17 @@ namespace DeFirdausPortal.Helpers
             var have = existing.Select(e => (e.StudentId, e.SubjectId)).ToHashSet();
             var added = 0;
 
+            // SS students get core + their arm only — not every SS subject in the catalogue.
+            var wantedByClass = SchoolClasses.All.ToDictionary(
+                c => c, c => new HashSet<string>(CurriculumCatalog.SubjectsFor(c), StringComparer.OrdinalIgnoreCase));
+
             foreach (var student in students)
             {
-                foreach (var subject in subjectIds.Where(s => s.ClassName == student.ClassName))
+                var wantedNames = SchoolClasses.IsSeniorSecondary(student.ClassName)
+                    ? new HashSet<string>(SeniorSecondarySubjects.OfferedFor(student.Arm), StringComparer.OrdinalIgnoreCase)
+                    : wantedByClass[student.ClassName];
+
+                foreach (var subject in subjectIds.Where(s => s.ClassName == student.ClassName && wantedNames.Contains(s.Name)))
                 {
                     if (have.Contains((student.Id, subject.Id))) continue;
 

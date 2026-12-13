@@ -12,10 +12,8 @@
     var newer   = index >= 0 && index < cards.Count - 1 ? cards[index + 1] : null;
 
     string Link(ReportCard c) =>
-        $"/Student/ReportCard?childId={student?.Id}&term={Uri.EscapeDataString(c.Term)}&session={Uri.EscapeDataString(c.Session)}";
+        $"/Student/ReportCard?term={Uri.EscapeDataString(c.Term)}&session={Uri.EscapeDataString(c.Session)}";
 }
-
-<partial name="_ChildSwitcher" />
 
 @if (Model == null)
 {
@@ -44,11 +42,10 @@ else
             }
 
             <form method="get" asp-controller="Student" asp-action="ReportCard" style="display: flex; gap: 8px; margin: 0;">
-                <input type="hidden" name="childId" value="@student?.Id" />
                 <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
                     @foreach (var card in cards)
                     {
-                        <option value="@card.Term" selected="@(card.Term == Model.Term)">
+                        <option value="@card.Term" selected="@(card.Term == Model.Term && card.Session == Model.Session)">
                             @card.Term — @card.Session
                         </option>
                     }

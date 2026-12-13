@@ -1,0 +1,34 @@
+@{
+    var code = (int)(ViewBag.StatusCode ?? 404);
+    ViewData["Title"] = code == 404 ? "Page not found" : $"Error {code}";
+}
+
+<div class="card" style="text-align:center; padding: 60px 30px;">
+    <div style="font-size: 3rem; font-family: 'Playfair Display', serif; color: #722f37; margin-bottom: 10px;">@code</div>
+
+    @if (code == 404)
+    {
+        <h2 style="margin-bottom: 10px;">Page not found</h2>
+        <p style="color: #8a9bb0; max-width: 480px; margin: 0 auto 24px;">
+            The page you asked for does not exist or has moved. Check the address, or use the menu to
+            get back to where you were.
+        </p>
+    }
+    else if (code == 403)
+    {
+        <h2 style="margin-bottom: 10px;">Access denied</h2>
+        <p style="color: #8a9bb0; max-width: 480px; margin: 0 auto 24px;">
+            You do not have permission to open that page with this account.
+        </p>
+    }
+    else
+    {
+        <h2 style="margin-bottom: 10px;">Something went wrong</h2>
+        <p style="color: #8a9bb0; max-width: 480px; margin: 0 auto 24px;">
+            The request could not be completed. Try again, and if it keeps happening tell the school office.
+        </p>
+    }
+
+    <a href="/Dashboard" class="btn btn-gold">Back to my dashboard</a>
+    <a href="/" class="btn btn-outline" style="margin-left: 8px;">School home</a>
+</div>

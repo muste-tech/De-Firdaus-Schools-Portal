@@ -3,40 +3,33 @@
 
 @{
     ViewData["Title"] = "Student Portal";
-    var pendingPayments = 0;
-    var presentDays = 0;
-    if (ViewBag.Payments != null)
-        foreach (var p in ViewBag.Payments) if (p.Status == "Pending") pendingPayments++;
-    if (ViewBag.Attendances != null)
-        foreach (var a in ViewBag.Attendances) if (a.Status == "Present") presentDays++;
 
-    var latestCard = ViewBag.LatestCard as ReportCard;
-    var isParent   = (bool)(ViewBag.IsParent ?? false);
+    var latestCard     = ViewBag.LatestCard as ReportCard;
+    var summary        = ViewBag.AttendanceSummary as AttendanceSummary;
+    var attendanceTerm = ViewBag.AttendanceTerm as string;
 }
-
-<partial name="_ChildSwitcher" />
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">@(isParent ? $"Student Overview — {Model.FirstName} {Model.LastName}" : $"Welcome, {Model.FirstName}!")</h2>
+        <h2 class="card-title">Welcome, @Model.FirstName!</h2>
         <span class="badge badge-blue">Read-only</span>
     </div>
-    <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;">
+    <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px;">
         <p style="margin: 0;"><strong>Name:</strong><br />@Model.FirstName @Model.MiddleName @Model.LastName</p>
         <p style="margin: 0;"><strong>Admission No:</strong><br />@Model.AdmissionNo</p>
         <p style="margin: 0;"><strong>Class:</strong><br />@Model.ClassName</p>
-        <p style="margin: 0;"><strong>Parent / Guardian:</strong><br />@Model.ParentName</p>
+        <p style="margin: 0;"><strong>Session:</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
     </div>
 </div>
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Payments Pending</div>
-        <div class="stat-value">@pendingPayments</div>
+        <div class="stat-label">Days Present @(attendanceTerm)</div>
+        <div class="stat-value">@(summary?.DaysPresent ?? 0)<span style="font-size: 0.95rem; color: #8a9bb0;"> / @(summary?.DaysOpened ?? 0)</span></div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Days Present (recent)</div>
-        <div class="stat-value">@presentDays</div>
+        <div class="stat-label">Attendance Rate</div>
+        <div class="stat-value">@(summary?.Rate ?? 0m)%</div>
     </div>
     <div class="stat-card">
         <div class="stat-label">Latest Report Card</div>
@@ -54,26 +47,5 @@
         <a href="/Student/ReportCard" class="btn btn-primary">Report Card</a>
         <a href="/Student/MyResults" class="btn btn-primary">Results</a>
         <a href="/Student/MyAttendance" class="btn btn-primary">Attendance</a>
-        <a href="/Student/MyPayments" class="btn btn-primary">Fees</a>
     </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title">Recent Notices</h2>
-    </div>
-    @if (ViewBag.Notices != null && ((List<Notice>)ViewBag.Notices).Count > 0)
-    {
-        foreach (var notice in (List<Notice>)ViewBag.Notices)
-        {
-            <div style="padding: 15px; border-bottom: 1px solid #e2e8f0;">
-                <p style="margin: 0;"><strong>@notice.Title</strong></p>
-                <p style="color: #8a9bb0; font-size: 0.9rem; margin: 4px 0 0;">@notice.CreatedAt.ToString("MMM dd, yyyy")</p>
-            </div>
-        }
-    }
-    else
-    {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No notices.</p>
-    }
 </div>

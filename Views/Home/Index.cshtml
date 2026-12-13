@@ -40,13 +40,24 @@
         .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }        .role-grid label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px; border: 1px solid #e8e0d8; border-radius: 8px; transition: all 0.2s; }
         .role-grid label:hover { background: var(--cream); border-color: var(--accent); }
         .role-grid input[type="radio"]:checked + label { background: var(--cream); border-color: var(--wine); }
+        .role-hint { font-size: 0.85rem; color: #7a6666; margin-top: 10px; }
+        .alert-error { background: #fdeaea; border: 1px solid #f0b4b4; color: #8e2d2d; padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 18px; }
+        .demo-accounts { margin-top: 26px; border-top: 1px dashed #e2d7cd; padding-top: 18px; }
+        .demo-accounts h4 { color: var(--wine); font-size: 0.95rem; margin-bottom: 4px; }
+        .demo-note { font-size: 0.78rem; color: #8a7474; margin-bottom: 10px; }
+        .demo-note code { background: #f6efe8; padding: 1px 5px; border-radius: 4px; color: var(--wine); }
+        .demo-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; width: 100%; text-align: left; background: #fff; border: 1px solid #ecdfd2; border-radius: 8px; padding: 9px 12px; margin-bottom: 7px; cursor: pointer; font-family: inherit; transition: all 0.18s; }
+        .demo-row:hover { border-color: var(--accent); background: var(--cream); }
+        .demo-role { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; background: var(--wine); color: #fff; border-radius: 4px; padding: 2px 7px; }
+        .demo-email { font-size: 0.82rem; color: var(--text); font-weight: 500; }
+        .demo-name { font-size: 0.75rem; color: #9a8484; margin-left: auto; }
         @@media (max-width: 768px) { .header h1 { font-size: 1.8rem; } .container { padding: 30px 20px; } .role-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
     <div class="header">
         <div style="margin-bottom: 20px;">
-            <img src="/images/logo.jpg" alt="De-Firdaus Schools Logo" style="max-width: 100px; height: auto; border-radius: 8px;">
+            <img src="/images/logo.png" alt="De-Firdaus Schools Logo" style="max-width: 130px; height: auto;">
         </div>
         <h1>De-Firdaus Schools</h1>
         <p style="font-size: 1.2rem; margin-top: 15px;">Diligence • Discipline • Determination</p>
@@ -55,7 +66,6 @@
 
     <div class="nav">
         <a href="#about">About</a>
-        <a href="#admissions">Admissions</a>
         <a href="#why-us">Why De-Firdaus</a>
         <a href="#contact">Contact</a>
         <a href="#login">Portal</a>
@@ -92,35 +102,24 @@
             </div>
         </div>
 
-        <div class="section" id="admissions">
-            <h2>Admissions 2025/2026</h2>
-            <div class="card">
-                <p style="text-align: center; margin-bottom: 20px; font-size: 1.1rem;">
-                    <strong>Admission is now in progress</strong>
-                </p>
-                <p style="margin-bottom: 20px;">
-                    We offer admission to students at all levels: Nursery, Pre-School, Primary, and Secondary education.
-                </p>
-                <div style="text-align: center;">
-                    <a href="#login" class="btn">Apply Now</a>
-                </div>
-            </div>
-        </div>
-
         <div class="section" id="login">
             <div class="login-form">
                 <h3>Portal Login</h3>
+                @if (TempData["LoginError"] is string loginError)
+                {
+                    <div class="alert-error" role="alert">@loginError</div>
+                }
                 <form method="post" asp-controller="Account" asp-action="Login">
                     @Html.AntiForgeryToken()
 
                     <div class="form-group">
                         <label>Email Address</label>
-                        <input type="email" name="email" placeholder="your@email.com" required />
+                        <input type="email" id="loginEmail" name="email" placeholder="your@email.com" required />
                     </div>
 
                     <div class="form-group">
                         <label>Password</label>
-                        <input type="password" name="password" placeholder="••••••••" required />
+                        <input type="password" id="loginPassword" name="password" placeholder="••••••••" required />
                     </div>
 
                     <div class="form-group">
@@ -146,15 +145,32 @@
                                 <input type="radio" id="student" name="role" value="Student" />
                                 <label for="student">Student</label>
                             </div>
-                            <div>
-                                <input type="radio" id="parent" name="role" value="Parent" />
-                                <label for="parent">Parent</label>
-                            </div>
                         </div>
+                        <p class="role-hint">Choose the role that matches your account. Staff and students sign in here.</p>
                     </div>
 
                     <button type="submit" class="btn" style="width: 100%; text-align: center;">Sign In</button>
                 </form>
+
+                @if (ViewBag.DemoAccounts is List<(string Role, string Email, string Name, string Password)> demoAccounts && demoAccounts.Count > 0)
+                {
+                    <div class="demo-accounts">
+                        <h4>Other accounts to sign in with</h4>
+                        <p class="demo-note">Demo accounts on this machine only. Click one to fill the form.</p>
+                        @foreach (var account in demoAccounts)
+                        {
+                            <button type="button" class="demo-row"
+                                    data-email="@account.Email"
+                                    data-password="@account.Password"
+                                    data-role="@account.Role">
+                                <span class="demo-role">@account.Role</span>
+                                <span class="demo-email">@account.Email</span>
+                                <span class="demo-name">@account.Name</span>
+                            </button>
+                        }
+                        <p class="demo-note">Shared demo password: <code>@DemoDataSeeder.DemoPassword</code>.</p>
+                    </div>
+                }
             </div>
         </div>
 
@@ -188,5 +204,19 @@
         <p>Diligence • Discipline • Determination</p>
         <small>School Portal built by <strong>muste-tech 2023/2024 set</strong></small>
     </div>
+
+    <script>
+        document.querySelectorAll('.demo-row').forEach(function (row) {
+            row.addEventListener('click', function () {
+                document.getElementById('loginEmail').value = row.dataset.email;
+                document.getElementById('loginPassword').value = row.dataset.password;
+
+                var radio = document.querySelector('input[name="role"][value="' + row.dataset.role + '"]');
+                if (radio) radio.checked = true;
+
+                document.getElementById('loginPassword').focus();
+            });
+        });
+    </script>
 </body>
 </html>
