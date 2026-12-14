@@ -343,9 +343,13 @@ namespace DeFirdausPortal.Controllers
             var scoredNames = new HashSet<string>(results.Select(r => r.Subject), StringComparer.OrdinalIgnoreCase);
             foreach (var n in scoredNames) offeredNames.Add(n);
 
-            // Keep any scored subject that isn't in the curriculum file on the card too.
+            // Keep any SCORED subject that isn't in the curriculum file on the card too
+            // (historical scores must stay visible). Enrolments alone do NOT add rows:
+            // the curriculum file is the picker's full list, so retired subjects
+            // (e.g. the old combined "Nigerian Language") fall away when unticked.
             var pickerSubjects = fullCurriculum
-                .Concat(currentlyOffered.Where(s => !fullCurriculum.Any(f => string.Equals(f.Name, s.Name, StringComparison.OrdinalIgnoreCase))))
+                .Concat(currentlyOffered.Where(s => scoredNames.Contains(s.Name)
+                    && !fullCurriculum.Any(f => string.Equals(f.Name, s.Name, StringComparison.OrdinalIgnoreCase))))
                 .ToList();
 
             var card = await _db.ReportCards.FirstOrDefaultAsync(c =>

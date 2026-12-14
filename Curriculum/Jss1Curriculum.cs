@@ -1,6 +1,6 @@
-namespace DeFirdausPortal.Curriculum
+﻿namespace DeFirdausPortal.Curriculum
 {
-    /// <summary>JSS 1 — junior secondary.</summary>
+    /// <summary>JSS 1 - junior secondary (full NERDC offer; teacher ticks what the class offers).</summary>
     public class Jss1Curriculum : ClassCurriculum
     {
         public override string ClassName => "JSS 1";
@@ -17,9 +17,51 @@ namespace DeFirdausPortal.Curriculum
             "Agricultural Science",
             "Home Economics",
             "Computer Studies",
-            "Christian/Islamic Religious Studies",
+            "Christian Religious Studies",
+            "Islamic Religious Studies",
             "Cultural and Creative Arts",
-            "Nigerian Language"
+            "Yoruba Language",
+            "Hausa Language",
+            "Igbo Language",
+            "Physical and Health Education",
+            "French Language",
+            "Arabic Language",
+            "Introductory Technology",
+            "Physical and Social Health Education",
+            "Geography",
+            "History",
+            "Literature-in-English",
+            "Food and Nutrition",
+            "Clothing and Textiles",
+            "Home Management",
+            "Music",
+            "Fine and Applied Arts",
+            "Theatre Arts",
+            "Data Processing",
+            "Financial Accounting",
+            "Commerce",
+            "Book Keeping",
+            "Principles of Accounts",
+            "Store Management",
+            "Insurance",
+            "Marketing",
+            "Office Practice",
+            "Shorthand",
+            "Typewriting",
+            "Technical Drawing",
+            "Metalwork",
+            "Woodwork",
+            "Building Construction",
+            "Basic Electronics",
+            "Animal Husbandry",
+            "Fisheries",
+            "Forestry",
+            "Crop Husbandry",
+            "General Paper",
+            "Project Work",
+            "Moral Instruction",
+            "Health Education",
+            "Safety Education",
         };
     }
 }

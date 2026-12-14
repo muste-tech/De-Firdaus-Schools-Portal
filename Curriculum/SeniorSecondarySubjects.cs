@@ -14,14 +14,38 @@ namespace DeFirdausPortal.Curriculum
     /// </summary>
     public static class SeniorSecondarySubjects
     {
-        /// <summary>Every SS student takes these, whatever their arm.</summary>
+        /// <summary>
+        /// Every SS student takes these, whatever their arm. The two religion
+        /// subjects and three Nigerian languages live in the picker as separate
+        /// rows too (the teacher ticks the one each student offers) — see
+        /// <see cref="Choices"/>, they are NOT pre-ticked.
+        /// </summary>
         public static readonly string[] Core =
         {
             "English Language",
             "Mathematics",
             "Civic Education",
-            "Christian/Islamic Religious Studies",
-            "Computer Studies"
+            "Physical and Health Education"
+        };
+
+        /// <summary>
+        /// Extra subjects any SS student may offer depending on their school's
+        /// choice: one religion (CRS or IRS), one Nigerian language (Yoruba,
+        /// Hausa or Igbo), computer studies, French/Arabic, and the general
+        /// studies. Shown unticked in the picker for the teacher to choose.
+        /// </summary>
+        public static readonly string[] Choices =
+        {
+            "Christian Religious Studies",
+            "Islamic Religious Studies",
+            "Yoruba Language",
+            "Hausa Language",
+            "Igbo Language",
+            "Computer Studies",
+            "French Language",
+            "Arabic Language",
+            "General Paper",
+            "Project Work"
         };
 
         /// <summary>Science arm subjects (on top of the core).</summary>
@@ -31,7 +55,20 @@ namespace DeFirdausPortal.Curriculum
             "Chemistry",
             "Physics",
             "Further Mathematics",
-            "Agricultural Science"
+            "Mathematics (Further)",
+            "Agricultural Science",
+            "Geography",
+            "Technical Drawing",
+            "Food and Nutrition",
+            "Animal Husbandry",
+            "Fisheries",
+            "Forestry",
+            "Health Science",
+            "Basic Electronics",
+            "Metalwork",
+            "Woodwork",
+            "Building Construction",
+            "Data Processing"
         };
 
         /// <summary>Arts/Humanities arm subjects (on top of the core).</summary>
@@ -42,7 +79,34 @@ namespace DeFirdausPortal.Curriculum
             "Economics",
             "History",
             "Christian Religious Studies",
-            "Hausa Language"
+            "Islamic Religious Studies",
+            "Hausa Language",
+            "Yoruba Language",
+            "Igbo Language",
+            "Geography",
+            "Financial Accounting",
+            "Commerce",
+            "Marketing",
+            "Office Practice",
+            "Business Studies",
+            "Agricultural Science",
+            "Food and Nutrition",
+            "Home Management",
+            "Clothing and Textiles",
+            "Music",
+            "Fine and Applied Arts",
+            "Theatre Arts",
+            "Physical and Health Education",
+            "Computer Studies",
+            "French Language",
+            "Arabic Language",
+            "Principles of Accounts",
+            "Book Keeping",
+            "Shorthand",
+            "Typewriting",
+            "Catering Craft Practice",
+            "Garment Making",
+            "Leather Goods Manufacturing and Repair"
         };
 
         /// <summary>Commercial arm subjects (on top of the core).</summary>
@@ -53,7 +117,21 @@ namespace DeFirdausPortal.Curriculum
             "Commerce",
             "Marketing",
             "Office Practice",
-            "Business Studies"
+            "Business Studies",
+            "Store Management",
+            "Insurance",
+            "Book Keeping",
+            "Principles of Accounts",
+            "Further Mathematics",
+            "Geography",
+            "Agricultural Science",
+            "Food and Nutrition",
+            "Data Processing",
+            "Computer Studies",
+            "Shorthand",
+            "Typewriting",
+            "Catering Craft Practice",
+            "Garment Making"
         };
 
         /// <summary>The subjects of one arm (empty for an unknown arm).</summary>
@@ -71,7 +149,7 @@ namespace DeFirdausPortal.Curriculum
         /// for an SS student whose arm is not set yet.
         /// </summary>
         public static readonly string[] All = Core
-            .Concat(Science).Concat(Arts).Concat(Commercial)
+            .Concat(Science).Concat(Arts).Concat(Commercial).Concat(Choices)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -89,6 +167,7 @@ namespace DeFirdausPortal.Curriculum
             if (Science.Contains(subject, StringComparer.OrdinalIgnoreCase)) return "Science";
             if (Arts.Contains(subject, StringComparer.OrdinalIgnoreCase))    return "Arts";
             if (Commercial.Contains(subject, StringComparer.OrdinalIgnoreCase)) return "Commercial";
+            if (Choices.Contains(subject, StringComparer.OrdinalIgnoreCase)) return "Choose for this student";
             return "Other";
         }
     }
