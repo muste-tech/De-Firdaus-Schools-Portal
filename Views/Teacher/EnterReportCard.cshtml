@@ -128,9 +128,9 @@
                     @foreach (var row in Model)
                     {
                         var offeredCls = row.IsOffered ? "" : "subject-off";
-                        if (ViewBag.IsSeniorSecondary == true && groupOf != null)
+                        if (ViewBag.IsSeniorSecondary == true && groupOf is not null)
                         {
-                            var grp = groupOf(row.Subject);
+                            var grp = groupOf!.Invoke(row.Subject);
                             if (grp != lastGroup)
                             {
                                 lastGroup = grp;
