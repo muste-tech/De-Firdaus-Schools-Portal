@@ -160,7 +160,7 @@
 
         <section class="home-section" id="login">
             <h2>Portal login</h2>
-            <p class="section-sub">Staff and students sign in here with the role that matches their account.</p>
+            <p class="section-sub">Teachers and students sign in here with the role that matches their account.</p>
             <div class="login-wrap">
                 <div class="card" style="margin-bottom:0;">
                     @if (TempData["LoginError"] is string loginError)
@@ -183,18 +183,6 @@
                         <div class="form-group">
                             <label>Select your role</label>
                             <div class="role-grid">
-                                <div class="role-card">
-                                    <input type="radio" id="admin" name="role" value="Admin" />
-                                    <label class="role-label" for="admin">&#128101; Admin</label>
-                                </div>
-                                <div class="role-card">
-                                    <input type="radio" id="proprietor" name="role" value="Proprietor" />
-                                    <label class="role-label" for="proprietor">&#128100; Proprietor</label>
-                                </div>
-                                <div class="role-card">
-                                    <input type="radio" id="secretary" name="role" value="Secretary" />
-                                    <label class="role-label" for="secretary">&#128188; Secretary</label>
-                                </div>
                                 <div class="role-card">
                                     <input type="radio" id="teacher" name="role" value="Teacher" />
                                     <label class="role-label" for="teacher">&#127890; Teacher</label>

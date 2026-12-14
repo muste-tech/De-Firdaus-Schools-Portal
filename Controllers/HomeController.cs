@@ -45,7 +45,7 @@ namespace DeFirdausPortal.Controllers
                 .OrderBy(u => u.Role).ThenBy(u => u.Email)
                 .ToListAsync();
 
-            var order = new[] { Roles.Secretary, Roles.Teacher, Roles.Student };
+            var order = new[] { Roles.Teacher, Roles.Student };
 
             // One row per role keeps the panel short: the first account of each kind
             // (the advertised demo student, the demo secretary, and so on).
