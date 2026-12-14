@@ -29,24 +29,24 @@ namespace DeFirdausPortal.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            if (string.IsNullOrWhiteSpace(role))
-            {
-                TempData["LoginError"] = "Please choose the role you are signing in as.";
-                return RedirectToAction("Index", "Home");
-            }
-
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
             {
-                await LogAsync(null, email, role, "Failed");
+                await LogAsync(null, email, role ?? "", "Failed");
                 TempData["LoginError"] = "Invalid email or password.";
                 return RedirectToAction("Index", "Home");
             }
 
-            if (!RoleMatches(user.Role, role))
+            // Administration accounts (Admin, Proprietor, Secretary) are singletons —
+            // exactly one exists per role — so their role is chosen automatically from
+            // the account and the picked role is ignored for them. Teacher/Student
+            // logins still require the matching role card.
+            if (IsAdministrationRole(user.Role))
+                role = user.Role;
+            else if (string.IsNullOrWhiteSpace(role) || !RoleMatches(user.Role, role))
             {
-                await LogAsync(user, email, role, "Failed");
-                TempData["LoginError"] = "Selected role does not match your account.";
+                await LogAsync(user, email, role ?? "", "Failed");
+                TempData["LoginError"] = "Selected role does not match your account. Choose Teacher or Student as it matches your account.";
                 return RedirectToAction("Index", "Home");
             }
 
@@ -158,8 +158,19 @@ namespace DeFirdausPortal.Controllers
         }
 
         /// <summary>
-        /// A login only succeeds when the role picked matches the account. This stops an Admin
-        /// signing in through the Student option, and so on.
+        /// Singleton administration roles: exactly one account each (Admin,
+        /// Proprietor, Secretary), so the email alone identifies them and the
+        /// role is auto-chosen at login — no card to pick.
+        /// </summary>
+        private static bool IsAdministrationRole(string accountRole) =>
+            string.Equals(accountRole, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(accountRole, Roles.Proprietor, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(accountRole, Roles.Secretary, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Teacher/Student logins only succeed when the role picked matches the
+        /// account. This stops a Teacher signing in through the Student option,
+        /// and so on.
         /// </summary>
         private static bool RoleMatches(string accountRole, string selectedRole) =>
             string.Equals(accountRole, selectedRole, StringComparison.OrdinalIgnoreCase);
