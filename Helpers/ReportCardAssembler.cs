@@ -142,11 +142,19 @@ namespace DeFirdausPortal.Helpers
             var assessment = await db.ReportCards.FirstOrDefaultAsync(c =>
                 c.StudentId == student.Id && c.Term == term && c.Session == session);
 
+            // A stored remark is shown as-is when the sheet is attested (signed or
+            // published — frozen) or when it is custom-typed words. A stored AUTOMATIC
+            // remark, or a card that was never saved, is recomputed from the live
+            // average so the printed card always matches the scores on it.
+            var frozen = assessment != null && assessment.IsLocked;
+
             var teacherRemark = !string.IsNullOrWhiteSpace(assessment?.TeacherRemark)
+                                && (frozen || !Grades.IsAutomaticTeacherRemark(assessment.TeacherRemark, student.FirstName))
                 ? assessment!.TeacherRemark
                 : Grades.AutoTeacherRemark(average, student.FirstName);
 
             var proprietorRemark = !string.IsNullOrWhiteSpace(assessment?.ProprietorRemark)
+                                   && (frozen || !Grades.IsAutomaticProprietorRemark(assessment.ProprietorRemark))
                 ? assessment!.ProprietorRemark
                 : Grades.AutoProprietorRemark(average);
 

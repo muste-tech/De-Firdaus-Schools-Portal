@@ -1,0 +1,65 @@
+@using DeFirdausPortal.Models
+@model ReportCardView
+
+@{
+    ViewData["Title"] = "Review Report Card";
+    ViewData["Subtitle"] = "Review the sheet, adjust your remark if you wish, then countersign.";
+    var card = Model.Assessment;
+    var awaitingProprietor = card.IsTeacherSigned && !card.IsProprietorSigned;
+}
+
+<div class="card no-print">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">@Model.Term Report Card — @Model.Student.FirstName @Model.Student.LastName</h2>
+            <p class="card-sub">@Model.ClassName · @Model.Session</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
+            @if (awaitingProprietor)
+            {
+                <form method="post" asp-action="SignReportCard" style="margin:0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@card.Id" />
+                    <input type="hidden" name="className" value="@Model.ClassName" />
+                    <input type="hidden" name="term" value="@Model.Term" />
+                    <input type="hidden" name="session" value="@Model.Session" />
+                    <input type="hidden" name="proprietorRemark" id="proprietorRemarkMirror" value="@Model.ProprietorRemark" />
+                    <button type="submit" class="btn btn-primary">&#9997; Countersign this sheet</button>
+                </form>
+            }
+            else if (card.IsProprietorSigned)
+            {
+                <span class="badge badge-success">Countersigned @card.ProprietorSignedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</span>
+            }
+            else
+            {
+                <span class="badge badge-warning">Waiting for the class teacher to sign</span>
+            }
+        </div>
+    </div>
+    <p style="color:#8a9bb0; font-size:0.9rem;">
+        The remarks below are calculated from the saved scores. You can replace your own remark with your own words —
+        it is stored when you countersign. Leave it as the automatic text to keep the calculated remark.
+    </p>
+
+    <div style="display:grid; gap:14px; margin-top:6px;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="proprietorRemark">Proprietor's remark</label>
+            <textarea id="proprietorRemark" rows="2">@Model.ProprietorRemark</textarea>
+        </div>
+    </div>
+</div>
+
+<partial name="_ReportCard" model="Model" />
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('proprietorRemark');
+            var mirror = document.getElementById('proprietorRemarkMirror');
+            if (!box || !mirror) return;
+            box.addEventListener('input', function () { mirror.value = box.value; });
+        })();
+    </script>
+}

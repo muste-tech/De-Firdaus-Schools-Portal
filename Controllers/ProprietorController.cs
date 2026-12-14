@@ -84,9 +84,13 @@ namespace DeFirdausPortal.Controllers
             return View(await q.OrderBy(c => c.ClassName).ThenBy(c => c.Student!.LastName).ToListAsync());
         }
 
-        /// <summary>The proprietor's own signature on a sheet. Signing twice is not possible.</summary>
+        /// <summary>
+        /// The proprietor's own signature on a sheet, with his own remark. The typed
+        /// remark wins; blank keeps whatever custom remark was stored, otherwise the
+        /// automatic remark for the current average is stored. Signing twice is not possible.
+        /// </summary>
         [HttpPost][ValidateAntiForgeryToken]
-        public async Task<IActionResult> SignReportCard(int id, string? className, string? term, string? session)
+        public async Task<IActionResult> SignReportCard(int id, string? className, string? term, string? session, string? proprietorRemark)
         {
             var card = await _db.ReportCards.FirstOrDefaultAsync(c => c.Id == id);
             if (card == null) return NotFound();
@@ -103,13 +107,19 @@ namespace DeFirdausPortal.Controllers
                 return RedirectToAction(nameof(ReportCards), new { className, term, session });
             }
 
+            var student = await _db.Students.FindAsync(card.StudentId);
+            var average   = await TermAverageAsync(card.StudentId, card.Term, card.Session);
+
+            card.ProprietorRemark = Grades.ResolveProprietorRemark(
+                proprietorRemark, card.ProprietorRemark, average, preserveStored: false);
+
             var me = await _userManager.GetUserAsync(User);
             card.ProprietorSignature = string.IsNullOrWhiteSpace(me?.FullName) ? "Proprietor" : me!.FullName;
             card.ProprietorSignedAt  = DateTime.UtcNow;
             card.UpdatedAt           = DateTime.UtcNow;
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = "Report card countersigned. The class teacher can publish it now.";
+            TempData["Success"] = $"Report card countersigned{(student == null ? "" : $" for {student.FirstName} {student.LastName}")}. The class teacher can publish it now.";
             return RedirectToAction(nameof(ReportCards), new { className, term, session });
         }
 
@@ -132,7 +142,16 @@ namespace DeFirdausPortal.Controllers
             }
 
             var view = await ReportCardAssembler.BuildAsync(_db, card.Student, card.Term, card.Session);
-            return View("~/Views/ReportCard/Print.cshtml", view);
+            return View("~/Views/Proprietor/ReviewReportCard.cshtml", view);
+        }
+
+        /// <summary>Term average over scored subjects, same basis as the printed card.</summary>
+        private async Task<decimal> TermAverageAsync(int studentId, string term, string session)
+        {
+            var results = await _db.Results
+                .Where(r => r.StudentId == studentId && r.Term == term && r.Session == session)
+                .ToListAsync();
+            return results.Count == 0 ? 0 : Math.Round(results.Sum(r => r.Total) / results.Count, 2);
         }
 
         private string CurrentSession()

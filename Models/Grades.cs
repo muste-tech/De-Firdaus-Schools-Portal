@@ -54,6 +54,74 @@ namespace DeFirdausPortal.Models
                 _     => "No scores recorded for this term."
             };
 
+        // Every text an automatic band can produce. Stored remarks are compared against
+        // these so a previously-generated automatic remark is recognised as automatic
+        // (and refreshed when scores change) instead of being mistaken for typed words.
+        private static string[] AutoTeacherBandTexts(string? firstName)
+        {
+            var name = string.IsNullOrWhiteSpace(firstName) ? "This student" : firstName;
+            return new[]
+            {
+                $"{name} has an outstanding result. Keep up the excellent work.",
+                $"{name} performed very well this term. A little more effort will earn a top position.",
+                $"{name} has a good result. More consistency in class work will improve it further.",
+                $"{name} passed but should work harder, especially on weaker subjects.",
+                $"{name} is just above the pass mark. Serious improvement is needed next term.",
+                $"{name} needs urgent help at home and in class. Please see the school for a meeting.",
+                $"{name} has no recorded scores this term."
+            };
+        }
+
+        private static readonly string[] AutoProprietorBandTexts =
+        {
+            "Excellent performance. The school is proud of this result.",
+            "A very good result. Sustain this standard.",
+            "A good result. Aim higher next term.",
+            "An average result. More commitment is expected.",
+            "A weak pass. Parents should monitor study habits closely.",
+            "Unsatisfactory. A meeting with the school is recommended.",
+            "No scores recorded for this term."
+        };
+
+        /// <summary>True when a stored teacher remark is just an automatic band text (not typed words).</summary>
+        public static bool IsAutomaticTeacherRemark(string? stored, string? firstName) =>
+            !string.IsNullOrWhiteSpace(stored) &&
+            AutoTeacherBandTexts(firstName).Any(t => string.Equals(t.Trim(), stored.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>True when a stored proprietor remark is just an automatic band text (not typed words).</summary>
+        public static bool IsAutomaticProprietorRemark(string? stored) =>
+            !string.IsNullOrWhiteSpace(stored) &&
+            AutoProprietorBandTexts.Any(t => string.Equals(t, stored.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// The teacher remark to store on save: freshly typed words win; otherwise a
+        /// previously typed custom remark is kept; otherwise (blank, or an old automatic
+        /// text) the automatic remark for the CURRENT average is stored, so changing
+        /// scores and re-saving always refreshes an automatic remark.
+        /// </summary>
+        public static string ResolveTeacherRemark(string? typed, string? stored, decimal average, string? firstName)
+        {
+            if (!string.IsNullOrWhiteSpace(typed)) return typed.Trim();
+            if (!string.IsNullOrWhiteSpace(stored) && !IsAutomaticTeacherRemark(stored, firstName))
+                return stored.Trim();
+            return AutoTeacherRemark(average, firstName);
+        }
+
+        /// <summary>
+        /// The proprietor remark to store on save: once the proprietor has countersigned,
+        /// their stored remark is preserved verbatim; otherwise freshly typed words win,
+        /// then a previously typed custom remark, then the automatic remark for the
+        /// CURRENT average.
+        /// </summary>
+        public static string ResolveProprietorRemark(string? typed, string? stored, decimal average, bool preserveStored)
+        {
+            if (preserveStored && !string.IsNullOrWhiteSpace(stored)) return stored.Trim();
+            if (!string.IsNullOrWhiteSpace(typed)) return typed.Trim();
+            if (!string.IsNullOrWhiteSpace(stored) && !IsAutomaticProprietorRemark(stored))
+                return stored.Trim();
+            return AutoProprietorRemark(average);
+        }
+
         /// <summary>Label for the 1-5 affective/psychomotor rating scale.</summary>
         public static string RatingLabel(int rating) => rating switch
         {

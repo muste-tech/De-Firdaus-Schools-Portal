@@ -225,7 +225,7 @@
         </div>
 
         <h3 class="section-title">Remarks</h3>
-        <p class="hint">Leave blank to use the automatic remark based on this term's average.</p>
+        <p class="hint">Leave a box blank and the portal writes an automatic remark from this term's average — your own typed words are kept, and an automatic remark refreshes whenever the scores change.</p>
         <div style="display:grid; gap:14px;">
             <div class="form-group" style="margin-bottom:0;">
                 <label for="teacherRemark">Class teacher's remark</label>
@@ -234,6 +234,14 @@
             <div class="form-group" style="margin-bottom:0;">
                 <label for="proprietorRemark">Proprietor's remark</label>
                 <textarea id="proprietorRemark" name="proprietorRemark" rows="2" placeholder="@(card?.ProprietorRemark ?? "Automatic based on average")">@card?.ProprietorRemark</textarea>
+                @if (card?.IsProprietorSigned == true)
+                {
+                    <p class="hint" style="margin-top:4px;">Countersigned — the proprietor's remark is locked.</p>
+                }
+                else
+                {
+                    <p class="hint" style="margin-top:4px;">The proprietor can write or change his own remark when he countersigns.</p>
+                }
             </div>
         </div>
 

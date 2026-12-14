@@ -558,19 +558,18 @@ namespace DeFirdausPortal.Controllers
                 ? 0
                 : Math.Round(termResults.Sum(r => r.Total) / termResults.Count, 2);
 
-            card.TeacherRemark = string.IsNullOrWhiteSpace(teacherRemark)
-                ? Grades.AutoTeacherRemark(average, student.FirstName)
-                : teacherRemark!.Trim();
+            // Remarks: freshly typed words win; a previously typed custom remark is
+            // kept; otherwise the automatic remark for the CURRENT average is stored,
+            // so re-saving after a score change always refreshes an automatic remark.
+            // The proprietor's remark belongs to the proprietor — the teacher may only
+            // set it while the card is still an unsigned draft; once countersigned,
+            // the stored remark is preserved verbatim.
+            card.TeacherRemark = Grades.ResolveTeacherRemark(
+                teacherRemark, card.TeacherRemark, average, student.FirstName);
 
-            // The proprietor's remark is the proprietor's words, not the teacher's.
-            // A teacher may only set it while the card is still an unsigned draft;
-            // once the proprietor has countersigned, their remark is preserved verbatim
-            // (the guard above already blocks edits in that state, so this is belt-and-braces).
-            card.ProprietorRemark = card.IsProprietorSigned && !string.IsNullOrWhiteSpace(card.ProprietorRemark)
-                ? card.ProprietorRemark
-                : (string.IsNullOrWhiteSpace(proprietorRemark)
-                    ? Grades.AutoProprietorRemark(average)
-                    : proprietorRemark!.Trim());
+            card.ProprietorRemark = Grades.ResolveProprietorRemark(
+                proprietorRemark, card.ProprietorRemark, average,
+                preserveStored: card.IsProprietorSigned);
 
             await _db.SaveChangesAsync();
 
