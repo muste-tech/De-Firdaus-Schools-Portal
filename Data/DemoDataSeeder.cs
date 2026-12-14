@@ -19,7 +19,8 @@ namespace DeFirdausPortal.Data
     /// </summary>
     public static class DemoDataSeeder
     {
-        public const string DemoPassword = "demo1234!";
+        // Satisfies the Identity policy (length 8, digit, upper, lower).
+        public const string DemoPassword = "Demo1234!";
         private const string DemoDomain = "@demo.defirdaus.local";
         private const string DemoClass  = "JSS 2";
         private const string AdmissionPrefix = "DFES/DEMO/";
@@ -69,7 +70,25 @@ namespace DeFirdausPortal.Data
             string email, string fullName, string role)
         {
             var existing = await userManager.FindByEmailAsync(email);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                // Demo accounts created under an older password policy may no longer match
+                // DemoPassword — reset them so every demo login works with the shown password.
+                // Only @demo.defirdaus.local accounts are touched; real school accounts never are.
+                if (email.EndsWith(DemoDomain, StringComparison.OrdinalIgnoreCase) &&
+                    !await userManager.CheckPasswordAsync(existing, DemoPassword))
+                {
+                    var token = await userManager.GeneratePasswordResetTokenAsync(existing);
+                    var reset = await userManager.ResetPasswordAsync(existing, token, DemoPassword);
+                    if (reset.Succeeded)
+                    {
+                        existing.MustChangePassword = false;
+                        await userManager.UpdateAsync(existing);
+                        logger.LogInformation("Demo password refreshed for {Email}.", email);
+                    }
+                }
+                return existing;
+            }
 
             var user = new ApplicationUser
             {
@@ -154,6 +173,7 @@ namespace DeFirdausPortal.Data
             {
                 logger.LogInformation("Demo students already exist — topping up subject offers and scores.");
                 await SeedResultsAndAttendanceAsync(db, existing, session, logger);
+                await SeedOnePerClassAsync(db, userManager, session, logger);
                 return;
             }
 
@@ -206,8 +226,72 @@ namespace DeFirdausPortal.Data
             await db.SaveChangesAsync();
 
             await SeedResultsAndAttendanceAsync(db, students, session, logger);
+            await SeedOnePerClassAsync(db, userManager, session, logger);
 
             logger.LogInformation("Demo data seeded: {Count} students, three terms of results and attendance.", students.Count);
+        }
+
+        /// <summary>
+        /// One test student in EVERY class (Basic 1–6, JSS 1–3, SS 1–3) so each class list,
+        /// attendance register and report-card screen can be exercised, with SS students on the
+        /// Science arm. Admission numbers use the DEMO/TEST prefix so they stay clearly separate
+        /// from the JSS 2 demo set. Idempotent: skips any class that already has a TEST student.
+        /// </summary>
+        private static async Task SeedOnePerClassAsync(
+            ApplicationDbContext db, UserManager<ApplicationUser> userManager, string session, ILogger logger)
+        {
+            const string testPrefix = "DFES/TEST/";
+
+            var existing = await db.Students
+                .Where(s => s.AdmissionNo.StartsWith(testPrefix))
+                .Select(s => s.ClassName)
+                .ToListAsync();
+
+            var added = new List<Student>();
+            var n = 0;
+
+            foreach (var cls in SchoolClasses.All)
+            {
+                if (existing.Contains(cls)) continue;
+                n++;
+
+                var email = $"test.{cls.Replace(" ", "")}{DemoDomain}".ToLowerInvariant();
+                var user = await EnsureUserAsync(userManager, logger, email,
+                    $"Test {cls} Student", Roles.Student);
+
+                var student = new Student
+                {
+                    UserId      = user.Id,
+                    AdmissionNo = $"{testPrefix}{n:D4}",
+                    FirstName   = "Test",
+                    LastName    = cls,
+                    MiddleName  = "Student",
+                    Gender      = n % 2 == 0 ? "Female" : "Male",
+                    DateOfBirth = DateTime.Today.AddYears(SchoolClasses.IsSeniorSecondary(cls) ? -15 : SchoolClasses.IsSecondary(cls) ? -12 : -8),
+                    Address     = "1 Test Street, Ibadan",
+                    PhoneNumber = "0800000010" + n,
+                    ParentName  = "Test Guardian",
+                    ParentPhone = "0803000010" + n,
+                    ClassName   = cls,
+                    Section     = "A",
+                    Arm         = SchoolClasses.IsSeniorSecondary(cls) ? "Science" : "",
+                    Session     = session,
+                    Religion    = "Islam",
+                    IsActive    = true,
+                    EnrolledAt  = DateTime.UtcNow.AddMonths(-2)
+                };
+                db.Students.Add(student);
+                added.Add(student);
+            }
+
+            if (added.Count == 0) return;
+
+            await db.SaveChangesAsync();
+
+            foreach (var student in added)
+                await SubjectCatalog.EnrolStudentAsync(db, student.Id, student.ClassName, student.Arm);
+
+            logger.LogInformation("Seeded {Count} test student(s), one per class with no test student yet.", added.Count);
         }
 
         /// <summary>

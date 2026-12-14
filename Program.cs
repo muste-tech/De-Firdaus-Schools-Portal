@@ -64,9 +64,11 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     // production and a weaker rule in Development, while the Change Password
     // screen promised 8). Demo accounts still use "demo1234!" which satisfies this.
     options.Password.RequiredLength         = PasswordHelper.MinLength;
-    options.Password.RequireDigit           = true;
-    options.Password.RequireUppercase       = true;
-    options.Password.RequireLowercase       = true;
+    // School-friendly: length is the rule; no forced uppercase/digit mix, so
+    // simple memorable passwords (e.g. a word + year) are allowed everywhere.
+    options.Password.RequireDigit           = false;
+    options.Password.RequireUppercase       = false;
+    options.Password.RequireLowercase       = false;
     options.Password.RequireNonAlphanumeric = false;
     options.Lockout.DefaultLockoutTimeSpan  = TimeSpan.FromMinutes(10);
     options.Lockout.MaxFailedAccessAttempts = 5;
@@ -261,6 +263,7 @@ static async Task SeedAccountAsync(
         Role           = role,
         IsActive       = true,
         EmailConfirmed = true,
+        LockoutEnabled = false,
         // A generated seed password must be changed at first sign-in.
         MustChangePassword = generated
     };
@@ -311,6 +314,9 @@ static async Task ResetPasswordCommandAsync(
     if (result.Succeeded)
     {
         user.MustChangePassword = true;
+        // Clear any lockout from repeated failed attempts so the reset works at once.
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
         await userManager.UpdateAsync(user);
         Console.WriteLine($"Password updated for {user.Email}{(generated ? $"\nNew password: {newPassword}" : "")}");
         Console.WriteLine("The user will be asked to change it at next sign-in.");
