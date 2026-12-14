@@ -20,8 +20,24 @@ namespace DeFirdausPortal.Helpers
                 .Where(r => r.StudentId == student.Id && r.Session == session)
                 .ToListAsync();
 
-            // Every subject the student offers is printed, scored or not.
+            // Only the subjects the teacher has CHOSEN for this student appear on the
+            // finished card (active offers), plus any subject already scored this term
+            // so a historical score is never stranded. Everything else — the rest of
+            // the class curriculum the teacher unticked — stays off the card.
             var subjects = await SubjectCatalog.ForStudentAsync(db, student);
+            var scoredThisTerm = myResults
+                .Where(r => r.Term == term)
+                .Select(r => r.Subject)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var extras = scoredThisTerm
+                .Where(n => !subjects.Any(s => string.Equals(s.Name, n, StringComparison.OrdinalIgnoreCase)))
+                .Select(n => new Subject { Name = n, ClassName = student.ClassName })
+                .ToList();
+            var mainOrder = CurriculumCatalog.SubjectsFor(student.ClassName).ToList();
+            subjects = subjects.Concat(extras)
+                .OrderBy(s => mainOrder.FindIndex(n => string.Equals(n, s.Name, StringComparison.OrdinalIgnoreCase)) is var i && i >= 0 ? i : int.MaxValue)
+                .ThenBy(s => s.Name)
+                .ToList();
             var rows = ReportCardBuilder.BuildSubjects(subjects, myResults, term, session);
             var cumulative = term == Terms.Third;
             var scored = rows.Where(r => r.HasScore).ToList();
@@ -54,14 +70,44 @@ namespace DeFirdausPortal.Helpers
                 .ToListAsync();
 
             // Build each classmate's subject rows once: they are needed both for the overall
-            // position and (on a 3rd-term card) for the per-subject positions.
-            var classmateRows = classmates.ToDictionary(
-                c => c.Id,
-                c => ReportCardBuilder.BuildSubjects(
-                    CurriculumCatalog.SubjectsFor(c.ClassName)
-                        .Select(n => new Subject { Name = n, ClassName = c.ClassName }),
-                    classResults.Where(r => r.StudentId == c.Id),
-                    term, session));
+            // position and (on a 3rd-term card) for the per-subject positions. Ranking uses
+            // each classmate's OWN chosen subjects (the same rule as the printed card), so
+            // an unticked subject can never inflate anyone's total.
+            var classmateOffers = await db.StudentSubjects
+                .Include(ss => ss.Subject)
+                .Where(ss => classmateIds.Contains(ss.StudentId))
+                .Select(ss => new { ss.StudentId, ss.IsActive, Subject = ss.Subject != null ? ss.Subject.Name : "" })
+                .ToListAsync();
+
+            var classmateRows = new Dictionary<int, List<SubjectScore>>();
+            foreach (var c in classmates)
+            {
+                // Chosen subjects for this classmate: their active offers, plus anything
+                // already scored this term (mirrors the printed card's rule).
+                var chosen = classmateOffers
+                    .Where(o => o.StudentId == c.Id && o.IsActive)
+                    .Select(o => o.Subject)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var theirResults = classResults.Where(r => r.StudentId == c.Id).ToList();
+                foreach (var r in theirResults.Where(r => r.Term == term))
+                    chosen.Add(r.Subject);
+
+                var curriculum = CurriculumCatalog.SubjectsFor(c.ClassName);
+                var order = curriculum.ToList();
+                var mateSubjects = curriculum
+                    .Where(n => chosen.Contains(n))
+                    .Select(n => new Subject { Name = n, ClassName = c.ClassName })
+                    .OrderBy(s => order.IndexOf(s.Name))
+                    .ToList();
+
+                // Scored subjects outside the curriculum file still rank (history).
+                mateSubjects.AddRange(theirResults
+                    .Where(r => r.Term == term && !mateSubjects.Any(s => string.Equals(s.Name, r.Subject, StringComparison.OrdinalIgnoreCase)))
+                    .Select(r => new Subject { Name = r.Subject, ClassName = c.ClassName })
+                    .DistinctBy(s => s.Name, StringComparer.OrdinalIgnoreCase));
+
+                classmateRows[c.Id] = ReportCardBuilder.BuildSubjects(mateSubjects, theirResults, term, session);
+            }
 
             var ranked = classmates
                 .Select(c => new { c.Id, Total = ReportCardBuilder.DisplayTotal(classmateRows[c.Id], term) })

@@ -45,8 +45,14 @@ namespace DeFirdausPortal.Helpers
 
             if (created > 0) await db.SaveChangesAsync(ct);
 
-            // 2. Every active student offers their class's (and arm's) subjects.
-            var enrolled = await EnrolAllStudentsAsync(db, ct);
+            var enrolled = 0;
+
+            // NOTE: students are NOT auto-enrolled into the whole curriculum here.
+            // The teacher's ticked subjects (StudentSubjects.IsActive) are the
+            // student's chosen offer and must survive restarts — re-enrolling
+            // everyone on every start would undo their choices and put every
+            // subject back on each report card. New students get their default
+            // offer from EnrolStudentAsync at enrolment time instead.
 
             if (created > 0 || enrolled > 0)
                 logger.LogInformation(
@@ -125,9 +131,19 @@ namespace DeFirdausPortal.Helpers
 
             if (offered.Count == 0)
             {
-                return DefaultOfferedFor(student.ClassName, student.Arm)
-                    .Select(name => new Subject { Name = name, ClassName = student.ClassName })
-                    .ToList();
+                // Fall back to the full default offer ONLY for a student who has no
+                // enrolment rows at all (never enrolled / database not synced yet).
+                // A student whose teacher unticked everything HAS rows (all
+                // inactive) — that is a deliberate choice, so the empty list stands
+                // and their report card correctly shows no unticked subjects.
+                var anyRows = await db.StudentSubjects
+                    .AnyAsync(ss => ss.StudentId == student.Id, ct);
+                if (!anyRows)
+                {
+                    return DefaultOfferedFor(student.ClassName, student.Arm)
+                        .Select(name => new Subject { Name = name, ClassName = student.ClassName })
+                        .ToList();
+                }
             }
 
             var order = CurriculumCatalog.SubjectsFor(student.ClassName).ToList();

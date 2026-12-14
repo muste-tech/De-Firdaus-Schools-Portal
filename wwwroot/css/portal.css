@@ -143,6 +143,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--wine); width: 
     transition: background .15s, color .15s;
 }
 .logout-btn:hover { background: var(--danger-bg); color: var(--danger); }
+.logout-btn-main {
+    width: auto; padding: 0 12px; gap: 6px;
+    background: var(--wine); border-color: var(--wine); color: #fff;
+    font-size: .82rem; font-weight: 600;
+}
+.logout-btn-main:hover { background: var(--wine-dark); color: #fff; }
+.topbar-logout {
+    background: var(--wine); color: #fff; border: 1px solid var(--wine);
+    border-radius: 10px; padding: 8px 14px; font-size: .85rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s;
+}
+.topbar-logout:hover { background: var(--wine-dark); }
 .sidebar-overlay {
     display: none; position: fixed; inset: 0; z-index: 110;
     background: rgba(51,20,24,.45);

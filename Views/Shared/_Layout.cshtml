@@ -111,7 +111,7 @@
             <a class="logout-btn" href="/Account/ChangePassword" title="Change password" aria-label="Change password">&#128273;</a>
             <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="logout-btn" title="Sign out" aria-label="Sign out">&#9211;</button>
+                <button type="submit" class="logout-btn logout-btn-main" title="Log out" aria-label="Log out">&#9211; Log out</button>
             </form>
         </div>
     </aside>
@@ -128,6 +128,10 @@
             </div>
             <div class="topbar-right">
                 <span class="badge badge-wine">@RoleLabel()</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="topbar-logout" title="Log out" aria-label="Log out">&#9211; Log out</button>
+                </form>
             </div>
         </header>
 
