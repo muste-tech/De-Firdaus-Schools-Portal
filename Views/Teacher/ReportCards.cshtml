@@ -3,48 +3,52 @@
 
 @{
     ViewData["Title"] = "Report Cards";
-    var myClasses   = ViewBag.MyClasses as List<string> ?? new List<string>();
-    var className   = (string)ViewBag.ClassName;
-    var term        = (string)ViewBag.Term;
-    var session     = (string)ViewBag.Session;
+    ViewData["Subtitle"] = "Enter scores, sign sheets and publish to students.";
+    var myClasses    = ViewBag.MyClasses as List<string> ?? new List<string>();
+    var className    = (string)ViewBag.ClassName;
+    var term         = (string)ViewBag.Term;
+    var session      = (string)ViewBag.Session;
     var subjectCount = (int)ViewBag.SubjectCount;
 }
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Report Cards</h2>
-        <span class="badge badge-blue">@term · @session</span>
+        <div>
+            <h2 class="card-title">Report cards — @className</h2>
+            <p class="card-sub">@term · @session</p>
+        </div>
+        <span class="badge badge-wine">@term · @session</span>
     </div>
 
-    <form method="get" asp-action="ReportCards" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding-bottom: 20px;">
-        <div>
-            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
-            <select name="className" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+    <form method="get" asp-action="ReportCards" class="filter-bar">
+        <div class="field">
+            <label for="className">Class</label>
+            <select id="className" name="className" onchange="this.form.submit()">
                 @foreach (var c in myClasses)
                 {
                     <option value="@c" selected="@(c == className)">@c</option>
                 }
             </select>
         </div>
-        <div>
-            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Term</label>
-            <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term" onchange="this.form.submit()">
                 @foreach (var t in (string[])ViewBag.Terms)
                 {
                     <option value="@t" selected="@(t == term)">@t</option>
                 }
             </select>
         </div>
-        <div>
-            <label style="display:block; font-size: 13px; margin-bottom: 4px;">Session</label>
-            <input type="text" name="session" value="@session" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
+        <div class="field">
+            <label for="session">Session</label>
+            <input type="text" id="session" name="session" value="@session" style="width:130px;" />
         </div>
-        <button type="submit" class="btn btn-gold" style="padding: 9px 20px;">Show</button>
+        <button type="submit" class="btn btn-primary">Show</button>
     </form>
 
     @if (Model.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No active students in @className.</p>
+        <div class="empty-state"><p>No active students in @className.</p></div>
     }
     else
     {
@@ -61,7 +65,7 @@
                         <th>Behaviour</th>
                         <th>Status</th>
                         <th>Seen by</th>
-                        <th style="width: 190px;">Actions</th>
+                        <th style="width:190px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -72,7 +76,7 @@
                         var card = row.Card as ReportCard;
                         <tr>
                             <td>@i</td>
-                            <td>@row.Student.LastName @row.Student.FirstName</td>
+                            <td><strong>@row.Student.LastName @row.Student.FirstName</strong></td>
                             <td>@row.Student.AdmissionNo</td>
                             <td>
                                 <span class="badge @(row.Subjects == subjectCount ? "badge-success" : row.Subjects > 0 ? "badge-warning" : "badge-danger")">
@@ -96,40 +100,40 @@
                                     <span class="badge badge-warning">Draft</span>
                                 }
                             </td>
-                            <td style="font-size: 0.78rem;">
+                            <td style="font-size:0.8rem;">
                                 @if (card == null)
                                 {
-                                    <span style="color: #cbd5e1;">—</span>
+                                    <span style="color:var(--muted);">—</span>
                                 }
                                 else
                                 {
                                     @if (card.StudentViewedAt != null)
                                     {
-                                        <div><span class="badge badge-success">Student viewed ✓</span></div>
+                                        <div><span class="badge badge-success">Student viewed &#10003;</span></div>
                                     }
                                     @if (!card.IsTeacherSigned)
                                     {
-                                        <div style="margin-top: 3px;"><span class="badge badge-warning">Awaiting teacher signature</span></div>
+                                        <div style="margin-top:3px;"><span class="badge badge-warning">Awaiting teacher signature</span></div>
                                     }
                                     else if (!card.IsProprietorSigned)
                                     {
-                                        <div style="margin-top: 3px;"><span class="badge badge-blue">Awaiting proprietor signature</span></div>
+                                        <div style="margin-top:3px;"><span class="badge badge-wine">Awaiting proprietor signature</span></div>
                                     }
                                     else
                                     {
-                                        <div style="margin-top: 3px;"><span class="badge badge-success">Fully signed</span></div>
+                                        <div style="margin-top:3px;"><span class="badge badge-success">Fully signed</span></div>
                                     }
                                     @if (card.StudentViewedAt == null)
                                     {
-                                        <div style="margin-top: 3px;"><span style="color: #94a3b8;">Not opened</span></div>
+                                        <div style="margin-top:3px;"><span style="color:var(--muted);">Not opened</span></div>
                                     }
                                 }
                             </td>
                             <td>
                                 <a href="/Teacher/EnterReportCard?studentId=@row.Student.Id&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
-                                   class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Enter</a>
+                                   class="btn btn-outline btn-sm">Enter</a>
                                 <a href="/Teacher/ViewReportCard?studentId=@row.Student.Id&term=@Uri.EscapeDataString(term)&session=@Uri.EscapeDataString(session)"
-                                   class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">View</a>
+                                   class="btn btn-outline btn-sm">View</a>
                             </td>
                         </tr>
                     }

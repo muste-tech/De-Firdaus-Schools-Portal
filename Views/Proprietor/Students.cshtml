@@ -3,11 +3,17 @@
 
 @{
     ViewData["Title"] = "Students";
+    ViewData["Subtitle"] = "Every student enrolled at De-Firdaus Schools.";
 }
 
 <div class="card">
-    <h2 class="card-title">All Students</h2>
-    
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">All students</h2>
+            <p class="card-sub">@(Model?.Count ?? 0) student(s) enrolled</p>
+        </div>
+    </div>
+
     @if (Model?.Count > 0)
     {
         <div class="table-wrap">
@@ -26,9 +32,9 @@
                     @foreach (var student in Model)
                     {
                         <tr>
-                            <td>@student.AdmissionNo</td>
+                            <td><strong>@student.AdmissionNo</strong></td>
                             <td>@student.FirstName @student.LastName</td>
-                            <td>@student.ClassName</td>
+                            <td>@student.ClassName@(string.IsNullOrWhiteSpace(student.Arm) ? "" : $" · {student.Arm}")</td>
                             <td>@student.PhoneNumber</td>
                             <td>@student.ParentName</td>
                             <td><span class="badge @(student.IsActive ? "badge-success" : "badge-danger")">@(student.IsActive ? "Active" : "Inactive")</span></td>
@@ -37,5 +43,9 @@
                 </tbody>
             </table>
         </div>
+    }
+    else
+    {
+        <div class="empty-state"><p>No students enrolled yet.</p></div>
     }
 </div>

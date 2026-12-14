@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Student Details";
+    ViewData["Subtitle"] = $"{Model.FirstName} {Model.LastName} · {Model.AdmissionNo}";
     var attendances = Model.Attendances?.OrderByDescending(a => a.Date).Take(20).ToList() ?? new List<AttendanceRecord>();
     var present     = Model.Attendances?.Count(a => a.Status == "Present") ?? 0;
     var absent      = Model.Attendances?.Count(a => a.Status == "Absent") ?? 0;
@@ -10,28 +11,27 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">@Model.FirstName @Model.MiddleName @Model.LastName</h2>
         <div>
-            <a href="/Students/Form/@Model.Id" class="btn btn-gold">Edit</a>
+            <h2 class="card-title">@Model.FirstName @Model.MiddleName @Model.LastName</h2>
+            <p class="card-sub">Admission No: @Model.AdmissionNo</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/Students/Form/@Model.Id" class="btn btn-primary">Edit</a>
             <a href="/Secretary/Students" class="btn btn-outline">Back to Students</a>
         </div>
     </div>
 
-    <div style="padding: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px;">
-        <p style="margin: 0;"><strong>Admission No:</strong><br />@Model.AdmissionNo</p>
-        <p style="margin: 0;"><strong>Class:</strong><br />@Model.ClassName @Model.Section</p>
-        @if (!string.IsNullOrWhiteSpace(Model.Arm))
-        {
-            <p style="margin: 0;"><strong>Arm:</strong><br />@Model.Arm</p>
-        }
-        <p style="margin: 0;"><strong>Session:</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
-        <p style="margin: 0;"><strong>Gender:</strong><br />@Model.Gender</p>
-        <p style="margin: 0;"><strong>Date of Birth:</strong><br />@Model.DateOfBirth.ToString("dd MMM yyyy")</p>
-        <p style="margin: 0;"><strong>Religion:</strong><br />@(string.IsNullOrWhiteSpace(Model.Religion) ? "—" : Model.Religion)</p>
-        <p style="margin: 0;"><strong>Guardian:</strong><br />@Model.ParentName</p>
-        <p style="margin: 0;"><strong>Guardian Phone:</strong><br />@Model.ParentPhone</p>
-        <p style="margin: 0;"><strong>Address:</strong><br />@(string.IsNullOrWhiteSpace(Model.Address) ? "—" : Model.Address)</p>
-        <p style="margin: 0;"><strong>Status:</strong><br />
+    <div class="info-grid">
+        <p><strong>Admission No</strong><br />@Model.AdmissionNo</p>
+        <p><strong>Class</strong><br />@Model.ClassName @Model.Section@if (!string.IsNullOrWhiteSpace(Model.Arm)) { <text> · @Model.Arm</text> }</p>
+        <p><strong>Session</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
+        <p><strong>Gender</strong><br />@Model.Gender</p>
+        <p><strong>Date of Birth</strong><br />@Model.DateOfBirth.ToString("dd MMM yyyy")</p>
+        <p><strong>Religion</strong><br />@(string.IsNullOrWhiteSpace(Model.Religion) ? "—" : Model.Religion)</p>
+        <p><strong>Guardian</strong><br />@Model.ParentName</p>
+        <p><strong>Guardian Phone</strong><br />@Model.ParentPhone</p>
+        <p><strong>Address</strong><br />@(string.IsNullOrWhiteSpace(Model.Address) ? "—" : Model.Address)</p>
+        <p><strong>Status</strong><br />
             <span class="badge @(Model.IsActive ? "badge-success" : "badge-danger")">
                 @(Model.IsActive ? "Active" : "Inactive")
             </span>
@@ -41,30 +41,41 @@
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Days Present</div>
-        <div class="stat-value">@present</div>
+        <div class="stat-icon">&#10003;</div>
+        <div>
+            <div class="stat-label">Days Present</div>
+            <div class="stat-value success">@present</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Days Absent</div>
-        <div class="stat-value">@absent</div>
+        <div class="stat-icon">&#10007;</div>
+        <div>
+            <div class="stat-label">Days Absent</div>
+            <div class="stat-value">@absent</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Latest Report Card</div>
-        <div class="stat-value" style="font-size: 1rem;">
-            <a href="/Proprietor/ReportCards?className=@Uri.EscapeDataString(Model.ClassName)">View report cards</a>
+        <div class="stat-icon">&#128196;</div>
+        <div>
+            <div class="stat-label">Latest Report Card</div>
+            <div style="margin-top:6px;">
+                <a href="/Proprietor/ReportCards?className=@Uri.EscapeDataString(Model.ClassName)" class="btn btn-outline btn-sm">View report cards</a>
+            </div>
         </div>
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Recent Attendance</h2>
-        <a href="/Secretary/AttendanceReport?className=@Uri.EscapeDataString(Model.ClassName)" class="btn btn-outline">Class Report</a>
+        <div>
+            <h2 class="card-title">Recent attendance</h2>
+        </div>
+        <a href="/Secretary/AttendanceReport?className=@Uri.EscapeDataString(Model.ClassName)" class="btn btn-outline">Class report</a>
     </div>
 
     @if (attendances.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No attendance recorded.</p>
+        <div class="empty-state"><p>No attendance recorded yet.</p></div>
     }
     else
     {

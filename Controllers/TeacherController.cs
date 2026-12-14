@@ -64,6 +64,11 @@ namespace DeFirdausPortal.Controllers
             ViewBag.Teacher       = teacher;
             ViewBag.AssignedClass = teacher?.AssignedClass ?? "";
             ViewBag.MyClasses     = myClasses;
+            // Per-class roster sizes for the "My classes" table.
+            var rosterCounts = new Dictionary<string, int>();
+            foreach (var cls in myClasses)
+                rosterCounts[cls] = await _db.Students.CountAsync(s => s.ClassName == cls && s.IsActive);
+            ViewBag.RosterCounts  = rosterCounts;
             ViewBag.TotalStudents = myClasses.Count == 0 ? 0
                 : await _db.Students.CountAsync(s => myClasses.Contains(s.ClassName) && s.IsActive);
             ViewBag.TodayDate     = DateTime.Today;

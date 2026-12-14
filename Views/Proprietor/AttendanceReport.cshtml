@@ -3,32 +3,35 @@
 @model List<AttendanceRecord>
 @{
     ViewData["Title"] = "Attendance Report";
+    ViewData["Subtitle"] = "School-wide attendance by day, week or term.";
     var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
     var terms = ViewBag.Terms as string[] ?? Terms.All;
     var sessions = ViewBag.Sessions as List<string> ?? new List<string>();
     var groups = ViewBag.Groups as List<AttendanceGroup> ?? new List<AttendanceGroup>();
     var view = ViewBag.View as string ?? AttendanceReportHelper.ViewDay;
     string Tab(string v, string label) =>
-        $"<a href=\"?view={v}&className={Uri.EscapeDataString(ViewBag.SelectedClass?.ToString() ?? "")}&term={Uri.EscapeDataString(ViewBag.SelectedTerm?.ToString() ?? "")}&session={Uri.EscapeDataString(ViewBag.SelectedSession?.ToString() ?? "")}\" class=\"btn {(view == v ? "btn-gold" : "btn-outline")}\" style=\"padding:7px 14px;\">{label}</a>";
+        $"<a href=\"?view={v}&className={Uri.EscapeDataString(ViewBag.SelectedClass?.ToString() ?? "")}&term={Uri.EscapeDataString(ViewBag.SelectedTerm?.ToString() ?? "")}&session={Uri.EscapeDataString(ViewBag.SelectedSession?.ToString() ?? "")}\" class=\"btn {(view == v ? "btn-primary" : "btn-outline")} btn-sm\" role=\"tab\" aria-selected=\"{(view == v ? "true" : "false")}\">{label}</a>";
 }
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Attendance Report</h2>
-        <span style="color:#8a9bb0; font-size:0.85rem;">@(Model?.Count ?? 0) record(s)</span>
-    </div>
-
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;" role="tablist" aria-label="Attendance grouping">
-        @Html.Raw(Tab(AttendanceReportHelper.ViewDay, "📅 By Day"))
-        @Html.Raw(Tab(AttendanceReportHelper.ViewWeek, "🗓 By Week"))
-        @Html.Raw(Tab(AttendanceReportHelper.ViewTerm, "🎓 By Term"))
-    </div>
-
-    <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:18px;">
-        <input type="hidden" name="view" value="@view" />
         <div>
-            <label style="display:block; font-size:13px; margin-bottom:4px;">Class</label>
-            <select name="className" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+            <h2 class="card-title">Attendance report</h2>
+            <p class="card-sub">@(Model?.Count ?? 0) record(s)</p>
+        </div>
+    </div>
+
+    <div class="att-tabs" role="tablist" aria-label="Attendance grouping">
+        @Html.Raw(Tab(AttendanceReportHelper.ViewDay, "By day"))
+        @Html.Raw(Tab(AttendanceReportHelper.ViewWeek, "By week"))
+        @Html.Raw(Tab(AttendanceReportHelper.ViewTerm, "By term"))
+    </div>
+
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="view" value="@view" />
+        <div class="field">
+            <label for="className">Class</label>
+            <select id="className" name="className">
                 <option value="">All Classes</option>
                 @foreach (var cls in classes)
                 {
@@ -36,9 +39,9 @@
                 }
             </select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; margin-bottom:4px;">Term</label>
-            <select name="term" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+        <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term">
                 <option value="">All terms</option>
                 @foreach (var t in terms)
                 {
@@ -46,9 +49,9 @@
                 }
             </select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; margin-bottom:4px;">Session</label>
-            <select name="session" style="padding:8px; border:1px solid #e2e8f0; border-radius:8px;">
+        <div class="field">
+            <label for="session">Session</label>
+            <select id="session" name="session">
                 <option value="">All sessions</option>
                 @foreach (var s in sessions)
                 {
@@ -56,22 +59,22 @@
                 }
             </select>
         </div>
-        <button type="submit" class="btn btn-primary" style="padding:9px 18px;">Filter</button>
-        <a href="/Proprietor/AttendanceReport" class="btn btn-outline" style="padding:9px 14px;">Clear</a>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="/Proprietor/AttendanceReport" class="btn btn-outline">Clear</a>
     </form>
 
     @if (groups.Count == 0)
     {
-        <p style="padding:20px; text-align:center; color:#8a9bb0;">No attendance records match this filter yet.</p>
+        <div class="empty-state"><p>No attendance records match this filter yet.</p></div>
     }
     else if (view == AttendanceReportHelper.ViewDay)
     {
         foreach (var g in groups)
         {
-            <details style="border:1px solid #e2e8f0; border-radius:8px; margin-bottom:12px; padding:12px 16px;" @(g == groups.First() ? "open" : "")>
-                <summary style="cursor:pointer; font-weight:600; color:#722f37;">
+            <details class="att-group" @(g == groups.First() ? "open" : "")>
+                <summary>
                     @g.Label
-                    <span style="color:#64748b; font-weight:400; font-size:0.85rem;">— @g.Total marked · @g.Present present · @g.Late late · @g.Absent absent · @g.Rate.ToString("N1")%</span>
+                    <span class="att-group-meta">— @g.Total marked · @g.Present present · @g.Late late · @g.Absent absent · @g.Rate.ToString("N1")%</span>
                 </summary>
                 <div class="table-wrap" style="margin-top:12px;">
                     <table>
@@ -108,6 +111,6 @@
                 </tbody>
             </table>
         </div>
-        <p style="color:#8a9bb0; font-size:0.85rem; margin-top:10px;">Switch to the Day view to see the register for a single morning.</p>
+        <p class="hint" style="margin-top:10px; margin-bottom:0;">Switch to the Day view to see the register for a single morning.</p>
     }
 </div>

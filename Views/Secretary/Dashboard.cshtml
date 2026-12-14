@@ -1,35 +1,51 @@
 @{
-    ViewData["Title"] = "Secretary Dashboard";
+    ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = "Office overview — enrolments, teachers and today's attendance.";
 }
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Total Students</div>
-        <div class="stat-value">@ViewBag.TotalStudents</div>
+        <div class="stat-icon">&#127890;</div>
+        <div>
+            <div class="stat-label">Total Students</div>
+            <div class="stat-value">@ViewBag.TotalStudents</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Total Teachers</div>
-        <div class="stat-value">@ViewBag.TotalTeachers</div>
+        <div class="stat-icon">&#128101;</div>
+        <div>
+            <div class="stat-label">Total Teachers</div>
+            <div class="stat-value">@ViewBag.TotalTeachers</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Report Cards</div>
-        <div class="stat-value">@ViewBag.ReportCards</div>
+        <div class="stat-icon">&#128202;</div>
+        <div>
+            <div class="stat-label">Report Cards</div>
+            <div class="stat-value">@ViewBag.ReportCards</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Attendance Today</div>
-        <div class="stat-value">@ViewBag.TodayAttendance</div>
+        <div class="stat-icon">&#128197;</div>
+        <div>
+            <div class="stat-label">Attendance Today</div>
+            <div class="stat-value">@ViewBag.TodayAttendance</div>
+        </div>
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Quick Actions</h2>
+        <div>
+            <h2 class="card-title">Quick actions</h2>
+            <p class="card-sub">Enroll students, manage teachers and check attendance.</p>
+        </div>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
-        <a href="/Students/Form" class="btn btn-gold">+ Enroll Student</a>
-        <a href="/Secretary/Students" class="btn btn-primary">Manage Students</a>
-        <a href="/Users/Create" class="btn btn-primary">Create Teacher</a>
-        <a href="/ClassAssignments" class="btn btn-primary">Class Assignments</a>
-        <a href="/Secretary/AttendanceReport" class="btn btn-primary">Attendance Report</a>
+    <div class="quick-grid">
+        <a href="/Students/Form" class="quick-action primary">&#10133; Enroll student<small>Add a new student record and login</small></a>
+        <a href="/Secretary/Students" class="quick-action">&#127890; Manage students<small>Search, view and edit records</small></a>
+        <a href="/Users/Index" class="quick-action">&#128101; Teachers<small>Create teacher accounts, assign classes</small></a>
+        <a href="/ClassAssignments" class="quick-action">&#129489; Class assignments<small>Which teacher handles which class</small></a>
+        <a href="/Secretary/AttendanceReport" class="quick-action">&#128197; Attendance report<small>Day, week and term views</small></a>
     </div>
 </div>

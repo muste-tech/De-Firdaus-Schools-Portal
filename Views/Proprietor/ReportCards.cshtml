@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Report Cards";
+    ViewData["Subtitle"] = "Review sheets and add your countersignature.";
     var classes    = ViewBag.Classes as string[] ?? Array.Empty<string>();
     var className  = ViewBag.ClassName as string;
     var term       = ViewBag.Term as string ?? "";
@@ -13,51 +14,77 @@
     var published          = Model.Count(c => c.IsPublished);
 }
 
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title">Report Cards</h2>
-        <span class="badge badge-blue">@Model.Count sheet@(Model.Count == 1 ? "" : "s")</span>
-    </div>
-
-    <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-        <select name="className" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <option value="">All classes</option>
-            @foreach (var cls in classes)
-            {
-                <option value="@cls" selected="@(cls == className)">@cls</option>
-            }
-        </select>
-        <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            @foreach (var t in terms)
-            {
-                <option value="@t" selected="@(t == term)">@t</option>
-            }
-        </select>
-        <input type="text" name="session" value="@session" placeholder="Session"
-               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
-        <button type="submit" class="btn btn-outline">Load</button>
-    </form>
-
-    <div class="stats-grid" style="margin-bottom: 18px;">
-        <div class="stat-card">
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">&#128100;</div>
+        <div>
             <div class="stat-label">Awaiting teacher</div>
             <div class="stat-value">@awaitingTeacher</div>
         </div>
-        <div class="stat-card">
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">&#9997;</div>
+        <div>
             <div class="stat-label">Awaiting my signature</div>
-            <div class="stat-value">@awaitingProprietor</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Published</div>
-            <div class="stat-value">@published</div>
+            <div class="stat-value warning">@awaitingProprietor</div>
         </div>
     </div>
+    <div class="stat-card">
+        <div class="stat-icon">&#10003;</div>
+        <div>
+            <div class="stat-label">Published</div>
+            <div class="stat-value success">@published</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">&#128202;</div>
+        <div>
+            <div class="stat-label">Sheets shown</div>
+            <div class="stat-value">@Model.Count</div>
+            <div class="stat-note">@term · @session</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Report cards</h2>
+            <p class="card-sub">@Model.Count sheet@(Model.Count == 1 ? "" : "s") for @term @session</p>
+        </div>
+        <span class="badge badge-wine">@Model.Count sheet@(Model.Count == 1 ? "" : "s")</span>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="className">Class</label>
+            <select id="className" name="className">
+                <option value="">All classes</option>
+                @foreach (var cls in classes)
+                {
+                    <option value="@cls" selected="@(cls == className)">@cls</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term">
+                @foreach (var t in terms)
+                {
+                    <option value="@t" selected="@(t == term)">@t</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="session">Session</label>
+            <input type="text" id="session" name="session" value="@session" placeholder="Session" style="width:130px;" />
+        </div>
+        <button type="submit" class="btn btn-outline">Load</button>
+    </form>
 
     @if (Model.Count == 0)
     {
-        <p style="padding: 24px; text-align: center; color: #8a9bb0;">
-            No report cards for @term @session yet.
-        </p>
+        <div class="empty-state"><p>No report cards for @term @session yet.</p></div>
     }
     else
     {
@@ -69,7 +96,7 @@
                         <th>Class</th>
                         <th>Signatures</th>
                         <th>Status</th>
-                        <th></th>
+                        <th style="width:200px;"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,10 +105,10 @@
                         <tr>
                             <td>
                                 <strong>@card.Student?.LastName @card.Student?.FirstName</strong>
-                                <div style="font-size: 0.8rem; color: #8a9bb0;">@card.Student?.AdmissionNo</div>
+                                <div style="font-size:0.8rem; color:var(--muted);">@card.Student?.AdmissionNo</div>
                             </td>
                             <td>@card.ClassName</td>
-                            <td style="font-size: 0.8rem;">
+                            <td style="font-size:0.8rem;">
                                 <div>
                                     @if (card.IsTeacherSigned)
                                     {
@@ -92,14 +119,14 @@
                                         <span class="badge badge-warning">Teacher pending</span>
                                     }
                                 </div>
-                                <div style="margin-top: 4px;">
+                                <div style="margin-top:4px;">
                                     @if (card.IsProprietorSigned)
                                     {
                                         <span class="badge badge-success">Proprietor @card.ProprietorSignedAt?.ToLocalTime().ToString("dd MMM")</span>
                                     }
                                     else
                                     {
-                                        <span class="badge badge-blue">Proprietor pending</span>
+                                        <span class="badge badge-wine">Proprietor pending</span>
                                     }
                                 </div>
                             </td>
@@ -113,9 +140,8 @@
                                     <span class="badge badge-warning">Draft</span>
                                 }
                             </td>
-                            <td style="white-space: nowrap;">
-                                <a href="/Proprietor/ViewReportCard?id=@card.Id"
-                                   class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">View</a>
+                            <td style="white-space:nowrap;">
+                                <a href="/Proprietor/ViewReportCard?id=@card.Id" class="btn btn-outline btn-sm">View</a>
                                 @if (card.IsTeacherSigned && !card.IsProprietorSigned)
                                 {
                                     <form method="post" asp-action="SignReportCard" style="display:inline; margin:0">
@@ -124,8 +150,7 @@
                                         <input type="hidden" name="className" value="@className" />
                                         <input type="hidden" name="term" value="@term" />
                                         <input type="hidden" name="session" value="@session" />
-                                        <button type="submit" class="btn btn-gold"
-                                                style="padding: 5px 10px; font-size: 0.8rem;">Countersign</button>
+                                        <button type="submit" class="btn btn-primary btn-sm">Countersign</button>
                                     </form>
                                 }
                             </td>

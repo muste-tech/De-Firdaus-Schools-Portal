@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Teachers";
-    var role    = ViewBag.Role as string;
+    ViewData["Subtitle"] = "Teacher accounts — create, assign classes and reset passwords.";
     var search  = ViewBag.Search as string;
     var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
     var singletonRoles = new[] { Roles.Admin, Roles.Proprietor, Roles.Secretary };
@@ -11,11 +11,14 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Teachers</h2>
-        <a href="/Users/Create" class="btn btn-gold">+ Create Teacher</a>
+        <div>
+            <h2 class="card-title">Teachers</h2>
+            <p class="card-sub">@Model.Count account(s)</p>
+        </div>
+        <a href="/Users/Create" class="btn btn-primary">+ Create Teacher</a>
     </div>
 
-    <div style="background: #fdfaf7; border-left: 3px solid #d4a574; padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; font-size: 0.88rem; color: #7a6a62;">
+    <div class="hint-box">
         <strong>Account rules:</strong>
         one Admin, one Proprietor and one Secretary — these cannot be duplicated, deleted or have their
         password reset here. <strong>Create Teacher</strong> is the only creation on this screen;
@@ -24,15 +27,24 @@
         generate a short easy-to-say one — either way they must choose their own at next sign-in.
     </div>
 
-    <form method="get" asp-action="Index" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-        <input type="text" name="search" value="@search" placeholder="Search name or email"
-               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; min-width: 220px;" />
+    <form method="get" asp-action="Index" class="filter-bar">
+        <div class="field" style="flex:1 1 260px;">
+            <label for="search">Search teachers</label>
+            <input type="text" id="search" name="search" value="@search" placeholder="Name or email" />
+        </div>
         <button type="submit" class="btn btn-outline">Filter</button>
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            <a href="/Users/Index" class="btn btn-outline">Clear</a>
+        }
     </form>
 
     @if (Model.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No accounts match this filter.</p>
+        <div class="empty-state">
+            <p>No teacher accounts match this filter.</p>
+            <p style="margin-top:10px;"><a href="/Users/Create" class="btn btn-primary">+ Create Teacher</a></p>
+        </div>
     }
     else
     {
@@ -44,7 +56,7 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Status</th>
-                        <th style="width: 380px;">Actions</th>
+                        <th style="width:420px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -53,15 +65,15 @@
                         var isSingleton = singletonRoles.Contains(user.Role);
                         <tr>
                             <td>
-                                @user.FullName
+                                <strong>@user.FullName</strong>
                                 @if (user.Role == Roles.Teacher)
                                 {
-                                    <div style="font-size: 0.78rem; color: #8a9bb0;">Assign a class below</div>
+                                    <div style="font-size:0.78rem; color:var(--muted);">Assign a class below</div>
                                 }
                             </td>
                             <td>@user.Email</td>
                             <td>
-                                <span class="badge @(isSingleton ? "badge-blue" : "badge-success")">@user.Role</span>
+                                <span class="badge @(isSingleton ? "badge-wine" : "badge-success")">@user.Role</span>
                             </td>
                             <td>
                                 <span class="badge @(user.IsActive ? "badge-success" : "badge-danger")">
@@ -71,56 +83,49 @@
                             <td>
                                 @if (isSingleton)
                                 {
-                                    <span style="color: #8a9bb0; font-size: 0.8rem;">
-                                        Permanent — one per school
-                                    </span>
+                                    <span style="color:var(--muted); font-size:0.8rem;">Permanent — one per school</span>
                                 }
                                 else
                                 {
                                     @if (user.Role == Roles.Teacher)
                                     {
-                                        <form method="post" asp-action="AssignClass" style="display: inline-flex; gap: 6px; margin-bottom: 4px;">
+                                        <form method="post" asp-action="AssignClass" style="display:inline-flex; gap:6px; margin-bottom:6px; align-items:center;">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@user.Id" />
-                                            <select name="className" style="padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.78rem;">
+                                            <select name="className" aria-label="Class to assign" style="width:auto; padding:5px 9px; font-size:0.8rem;">
                                                 @foreach (var cls in classes)
                                                 {
                                                     <option value="@cls">@cls</option>
                                                 }
                                             </select>
-                                            <button type="submit" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">
-                                                Assign
-                                            </button>
+                                            <button type="submit" class="btn btn-sm btn-outline">Assign</button>
                                         </form>
                                     }
 
-                                    <form method="post" asp-action="Toggle" style="display: inline;">
+                                    <form method="post" asp-action="Toggle" style="display:inline;">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">
+                                        <button type="submit" class="btn btn-sm btn-outline">
                                             @(user.IsActive ? "Deactivate" : "Activate")
                                         </button>
                                     </form>
 
-                                    <form method="post" asp-action="ResetPassword" style="display:inline-flex; gap:4px; flex-wrap:wrap;"
+                                    <form method="post" asp-action="ResetPassword" style="display:inline-flex; gap:4px; flex-wrap:wrap; margin-top:6px; align-items:center;"
                                           onsubmit="return confirmReset(this);">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <input type="password" name="newPassword" id="resetpw-@user.Id" autocomplete="new-password" minlength="8"
                                                placeholder="New password (or blank = generate)"
-                                               style="padding:4px 8px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.78rem; width:190px;" />
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding:4px 8px; font-size:0.78rem;" onclick="toggleResetPw('@user.Id',this)">Show</button>
-                                        <button type="submit" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">
-                                            Reset Password
-                                        </button>
+                                               style="width:210px; padding:6px 10px; font-size:0.8rem;" />
+                                        <button type="button" class="btn btn-sm btn-outline" onclick="toggleResetPw('@user.Id',this)">Show</button>
+                                        <button type="submit" class="btn btn-sm btn-outline">Reset password</button>
                                     </form>
 
-                                    <form method="post" asp-action="Delete" style="display: inline;"
+                                    <form method="post" asp-action="Delete" style="display:inline;"
                                           onsubmit="return confirm('Delete @user.FullName? Their teacher record will be removed too.');">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit" class="btn btn-sm btn-outline"
-                                                style="padding: 4px 10px; font-size: 0.78rem; color: #991b1b; border-color: #fecaca;">
+                                        <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#f3c6c0;">
                                             Delete
                                         </button>
                                     </form>
@@ -131,7 +136,7 @@
                 </tbody>
             </table>
         </div>
-        <p style="margin-top: 15px; color: #8a9bb0; font-size: 0.9rem;">Total: <strong>@Model.Count</strong> account(s)</p>
+        <p class="table-foot-note">Total: <strong>@Model.Count</strong> account(s)</p>
     }
 </div>
 

@@ -3,68 +3,76 @@
 
 @{
     ViewData["Title"] = "Class Assignments";
+    ViewData["Subtitle"] = "Assign teachers to the classes they handle.";
     var teachers = ViewBag.Teachers as List<Teacher> ?? new List<Teacher>();
     var classes  = ViewBag.Classes as string[] ?? SchoolClasses.All;
 }
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Assign Teachers to Classes</h2>
+        <div>
+            <h2 class="card-title">Assign teachers to classes</h2>
+            <p class="card-sub">A teacher can cover more than one class.</p>
+        </div>
     </div>
-    <p style="color: #8a9bb0; font-size: 0.9rem; margin-bottom: 18px;">
-        A teacher can be assigned to more than one class. Assigned teachers can mark attendance,
-        enter report cards and view the attendance report for the students in those classes.
+    <p class="hint">
+        Assigned teachers can mark attendance, enter report cards and view the attendance report
+        for the students in those classes.
     </p>
 
     @if (teachers.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">
-            No teacher profiles exist yet. Create a Teacher account under <a href="/Users/Create">Users</a> first.
-        </p>
+        <div class="empty-state">
+            <p>No teacher profiles exist yet. Create a teacher account first.</p>
+            <p style="margin-top:10px;"><a href="/Users/Create" class="btn btn-primary">+ Create Teacher</a></p>
+        </div>
     }
     else
     {
-        <form method="post" asp-action="AssignTeacher" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding-bottom: 24px;">
+        <form method="post" asp-action="AssignTeacher" class="filter-bar" style="padding-bottom:4px;">
             @Html.AntiForgeryToken()
-            <div>
-                <label style="display:block; font-size: 13px; margin-bottom: 4px;">Teacher</label>
-                <select name="teacherId" required style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; min-width: 220px;">
+            <div class="field" style="flex:1 1 240px;">
+                <label for="teacherId">Teacher</label>
+                <select id="teacherId" name="teacherId" required>
                     @foreach (var teacher in teachers)
                     {
                         <option value="@teacher.Id">@teacher.FirstName @teacher.LastName (@teacher.StaffNo)</option>
                     }
                 </select>
             </div>
-            <div>
-                <label style="display:block; font-size: 13px; margin-bottom: 4px;">Class</label>
-                <select name="className" required style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <div class="field">
+                <label for="className">Class</label>
+                <select id="className" name="className" required>
                     @foreach (var cls in classes)
                     {
                         <option value="@cls">@cls</option>
                     }
                 </select>
             </div>
-            <button type="submit" class="btn btn-gold" style="padding: 9px 20px;">Assign</button>
+            <button type="submit" class="btn btn-primary">Assign</button>
         </form>
     }
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Current Assignments</h2>
-        <span class="badge badge-blue">@Model.Count</span>
+        <div>
+            <h2 class="card-title">Current assignments</h2>
+            <p class="card-sub">@Model.Count assignment(s)</p>
+        </div>
+        <span class="badge badge-wine">@Model.Count</span>
     </div>
 
     @if (Model.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No class assignments yet.</p>
+        <div class="empty-state"><p>No class assignments yet.</p></div>
     }
     else
     {
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Class</th><th>Teacher</th><th>Staff No</th><th>Assigned On</th><th style="width: 110px;">Action</th></tr>
+                    <tr><th>Class</th><th>Teacher</th><th>Staff No</th><th>Assigned On</th><th style="width:110px;">Action</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var link in Model)
@@ -73,15 +81,12 @@
                             <td><strong>@link.ClassName</strong></td>
                             <td>@link.Teacher?.FirstName @link.Teacher?.LastName</td>
                             <td>@link.Teacher?.StaffNo</td>
-                            <td>@link.AssignedAt.ToString("MMM dd, yyyy")</td>
+                            <td>@(link.AssignedAt.Year > 1 ? link.AssignedAt.ToString("MMM dd, yyyy") : "—")</td>
                             <td>
-                                <form method="post" asp-action="UnassignTeacher" style="margin: 0;">
+                                <form method="post" asp-action="UnassignTeacher" style="margin:0;">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@link.Id" />
-                                    <button type="submit" class="btn btn-outline"
-                                            style="padding: 5px 10px; font-size: 0.8rem; color: #991b1b; border-color: #fecaca;">
-                                        Remove
-                                    </button>
+                                    <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#f3c6c0;">Remove</button>
                                 </form>
                             </td>
                         </tr>

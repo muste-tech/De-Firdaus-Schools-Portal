@@ -2,8 +2,8 @@
 @model Student
 
 @{
-    ViewData["Title"] = "Student Portal";
-
+    ViewData["Title"] = "My Portal";
+    ViewData["Subtitle"] = $"Welcome back, {Model.FirstName}.";
     var latestCard     = ViewBag.LatestCard as ReportCard;
     var summary        = ViewBag.AttendanceSummary as AttendanceSummary;
     var attendanceTerm = ViewBag.AttendanceTerm as string;
@@ -11,41 +11,55 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Welcome, @Model.FirstName!</h2>
-        <span class="badge badge-blue">Read-only</span>
+        <div>
+            <h2 class="card-title">Welcome, @Model.FirstName!</h2>
+            <p class="card-sub">Your student portal — report card, results and attendance.</p>
+        </div>
+        <span class="badge badge-wine">Read-only</span>
     </div>
-    <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px;">
-        <p style="margin: 0;"><strong>Name:</strong><br />@Model.FirstName @Model.MiddleName @Model.LastName</p>
-        <p style="margin: 0;"><strong>Admission No:</strong><br />@Model.AdmissionNo</p>
-        <p style="margin: 0;"><strong>Class:</strong><br />@Model.ClassName</p>
-        <p style="margin: 0;"><strong>Session:</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
+    <div class="info-grid">
+        <p><strong>Name</strong><br />@Model.FirstName @Model.MiddleName @Model.LastName</p>
+        <p><strong>Admission No</strong><br />@Model.AdmissionNo</p>
+        <p><strong>Class</strong><br />@Model.ClassName@(string.IsNullOrWhiteSpace(Model.Arm) ? "" : $" · {Model.Arm}")</p>
+        <p><strong>Session</strong><br />@(string.IsNullOrWhiteSpace(Model.Session) ? "—" : Model.Session)</p>
     </div>
 </div>
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Days Present @(attendanceTerm)</div>
-        <div class="stat-value">@(summary?.DaysPresent ?? 0)<span style="font-size: 0.95rem; color: #8a9bb0;"> / @(summary?.DaysOpened ?? 0)</span></div>
+        <div class="stat-icon">&#128197;</div>
+        <div>
+            <div class="stat-label">Days Present @(attendanceTerm)</div>
+            <div class="stat-value">@(summary?.DaysPresent ?? 0)<span style="font-size:0.95rem;color:var(--muted);"> / @(summary?.DaysOpened ?? 0)</span></div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Attendance Rate</div>
-        <div class="stat-value">@(summary?.Rate ?? 0m)%</div>
+        <div class="stat-icon">&#128200;</div>
+        <div>
+            <div class="stat-label">Attendance Rate</div>
+            <div class="stat-value">@(summary?.Rate ?? 0m)%</div>
+        </div>
     </div>
     <div class="stat-card">
-        <div class="stat-label">Latest Report Card</div>
-        <div class="stat-value" style="font-size: 1rem;">
-            @(latestCard != null ? $"{latestCard.Term} · {latestCard.Session}" : "Not yet published")
+        <div class="stat-icon">&#128196;</div>
+        <div>
+            <div class="stat-label">Latest Report Card</div>
+            <div class="stat-value" style="font-size:1.1rem;">
+                @(latestCard != null ? $"{latestCard.Term} · {latestCard.Session}" : "Not yet published")
+            </div>
         </div>
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Quick Links</h2>
+        <div>
+            <h2 class="card-title">Quick links</h2>
+        </div>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
-        <a href="/Student/ReportCard" class="btn btn-primary">Report Card</a>
-        <a href="/Student/MyResults" class="btn btn-primary">Results</a>
-        <a href="/Student/MyAttendance" class="btn btn-primary">Attendance</a>
+    <div class="quick-grid">
+        <a href="/Student/ReportCard" class="quick-action primary">&#128196; Report card<small>Your latest published card</small></a>
+        <a href="/Student/MyResults" class="quick-action">&#128202; Results<small>Scores by term</small></a>
+        <a href="/Student/MyAttendance" class="quick-action">&#128197; Attendance<small>Present, absent and late</small></a>
     </div>
 </div>

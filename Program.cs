@@ -24,6 +24,12 @@ var connStr = builder.Configuration.GetConnectionString("DefaultConnection")
                   "'dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"...\"' for local " +
                   "development, or the ConnectionStrings__DefaultConnection environment variable in production.");
 
+// Legacy rows may hold MySQL zero dates ('0000-00-00'); convert them to
+// DateTime.MinValue instead of throwing on every read.
+if (!connStr.Contains("ConvertZeroDateTime", StringComparison.OrdinalIgnoreCase) &&
+    !connStr.Contains("AllowZeroDateTime", StringComparison.OrdinalIgnoreCase))
+    connStr += ";AllowZeroDateTime=True;ConvertZeroDateTime=True";
+
 if (connStr.Contains("__SET_IN_USER_SECRETS__", StringComparison.OrdinalIgnoreCase))
 {
     throw new InvalidOperationException(

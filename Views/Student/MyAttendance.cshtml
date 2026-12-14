@@ -2,7 +2,8 @@
 @model List<AttendanceRecord>
 
 @{
-    ViewData["Title"] = "Attendance";
+    ViewData["Title"] = "My Attendance";
+    ViewData["Subtitle"] = "Your attendance, week by week and day by day.";
     var student  = ViewBag.Student as Student;
     var terms    = ViewBag.Terms as string[] ?? Terms.All;
     var selectedTerm = (string?)ViewBag.Term ?? Terms.First;
@@ -23,7 +24,7 @@
         "Present" => "badge-success",
         "Late"    => "badge-warning",
         "Absent"  => "badge-danger",
-        _         => "badge-blue"
+        _         => "badge-wine"
     };
     string Mark(string? status) => status switch
     {
@@ -36,70 +37,76 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Attendance @(student != null ? $"— {student.FirstName} {student.LastName}" : "")</h2>
+        <div>
+            <h2 class="card-title">Attendance@(student != null ? $" — {student.FirstName} {student.LastName}" : "")</h2>
+            <p class="card-sub">@selectedTerm · @session</p>
+        </div>
         @if (student != null)
         {
-            <a href="/Student/ReportCard" class="btn btn-gold">View Report Card</a>
+            <a href="/Student/ReportCard" class="btn btn-primary">View report card</a>
         }
     </div>
 
-    <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-        <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            @foreach (var term in terms)
-            {
-                <option value="@term" selected="@(term == selectedTerm)">@term</option>
-            }
-        </select>
-        <input type="text" name="session" value="@session" placeholder="Session"
-               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
-        <button type="submit" class="btn btn-outline" style="padding: 8px 16px;">Load</button>
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term" onchange="this.form.submit()">
+                @foreach (var term in terms)
+                {
+                    <option value="@term" selected="@(term == selectedTerm)">@term</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="session">Session</label>
+            <input type="text" id="session" name="session" value="@session" placeholder="Session" style="width:130px;" />
+        </div>
+        <button type="submit" class="btn btn-outline">Load</button>
     </form>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 15px; margin-bottom: 22px;">
-        <div style="background: #dcfce7; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #166534; font-weight: bold;">@present</div>
-            <div style="color: #166534; font-size: 0.9rem;">Present</div>
+    <div class="mini-stats">
+        <div class="mini-stat ok">
+            <div class="mini-num">@present</div>
+            <div class="mini-label">Present</div>
         </div>
-        <div style="background: #fef3c7; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #92400e; font-weight: bold;">@late</div>
-            <div style="color: #92400e; font-size: 0.9rem;">Late</div>
+        <div class="mini-stat warn">
+            <div class="mini-num">@late</div>
+            <div class="mini-label">Late</div>
         </div>
-        <div style="background: #fee2e2; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #991b1b; font-weight: bold;">@absent</div>
-            <div style="color: #991b1b; font-size: 0.9rem;">Absent</div>
+        <div class="mini-stat bad">
+            <div class="mini-num">@absent</div>
+            <div class="mini-label">Absent</div>
         </div>
-        <div style="background: #eff6ff; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #1e40af; font-weight: bold;">@opened</div>
-            <div style="color: #1e40af; font-size: 0.9rem;">Days Marked</div>
+        <div class="mini-stat">
+            <div class="mini-num">@opened</div>
+            <div class="mini-label">Days Marked</div>
         </div>
-        <div style="background: #f5f3ff; padding: 15px; border-radius: 8px; text-align: center;">
-            <div style="font-size: 1.5rem; color: #5b21b6; font-weight: bold;">@rate%</div>
-            <div style="color: #5b21b6; font-size: 0.9rem;">Attendance Rate</div>
+        <div class="mini-stat">
+            <div class="mini-num">@rate%</div>
+            <div class="mini-label">Attendance Rate</div>
         </div>
     </div>
 
     @if (weeks.Count == 0)
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">
-            No attendance recorded for @selectedTerm @session yet.
-        </p>
+        <div class="empty-state"><p>No attendance recorded for @selectedTerm @session yet.</p></div>
     }
     else
     {
-        <h3 style="font-size: 1rem; color: #722f37; margin: 6px 0 10px;">Week by Week</h3>
+        <h3 class="section-title" style="margin-top:4px;">Week by week</h3>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th style="min-width: 150px;">Week</th>
+                        <th style="min-width:150px;">Week</th>
                         @foreach (var d in dayNames)
                         {
-                            <th style="text-align: center;">@d</th>
+                            <th style="text-align:center;">@d</th>
                         }
-                        <th style="text-align: center;">Present</th>
-                        <th style="text-align: center;">Late</th>
-                        <th style="text-align: center;">Absent</th>
-                        <th style="text-align: center;">Rate</th>
+                        <th style="text-align:center;">Present</th>
+                        <th style="text-align:center;">Late</th>
+                        <th style="text-align:center;">Absent</th>
+                        <th style="text-align:center;">Rate</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -108,49 +115,47 @@
                         <tr>
                             <td>
                                 @week.WeekStart.ToString("MMM dd")
-                                <span style="color: #8a9bb0;">– @week.WeekEnd.ToString("MMM dd")</span>
+                                <span style="color:var(--muted);">– @week.WeekEnd.ToString("MMM dd")</span>
                             </td>
                             @for (var offset = 0; offset < 5; offset++)
                             {
                                 var date = week.WeekStart.AddDays(offset);
                                 week.Days.TryGetValue(date, out var status);
-                                <td style="text-align: center;">
+                                <td style="text-align:center;">
                                     @if (!string.IsNullOrWhiteSpace(status))
                                     {
                                         <span class="badge @Badge(status)" title="@date.ToString("ddd, MMM dd") — @status">@Mark(status)</span>
                                     }
                                     else
                                     {
-                                        <span style="color: #cbd5e1;">·</span>
+                                        <span style="color:var(--muted);">·</span>
                                     }
                                 </td>
                             }
-                            <td style="text-align: center; color: #166534; font-weight: 600;">@week.Present</td>
-                            <td style="text-align: center; color: #92400e; font-weight: 600;">@week.Late</td>
-                            <td style="text-align: center; color: #991b1b; font-weight: 600;">@week.Absent</td>
-                            <td style="text-align: center; font-weight: 600;">@week.Rate%</td>
+                            <td style="text-align:center; color:var(--success); font-weight:700;">@week.Present</td>
+                            <td style="text-align:center; color:var(--warning); font-weight:700;">@week.Late</td>
+                            <td style="text-align:center; color:var(--danger); font-weight:700;">@week.Absent</td>
+                            <td style="text-align:center; font-weight:700;">@week.Rate%</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-        <p style="margin-top: 12px; color: #8a9bb0; font-size: 0.85rem;">
-            ✓ Present · L Late · ✗ Absent · · Not marked. The same figures are printed on the term's report sheet.
-        </p>
+        <p class="hint" style="margin-top:12px;">&#10003; Present · L Late · &#10007; Absent · · Not marked. The same figures are printed on the term's report sheet.</p>
 
         @if (months.Count > 0)
         {
-            <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 10px;">Month by Month</h3>
+            <h3 class="section-title">Month by month</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
                             <th>Month</th>
-                            <th style="text-align: center;">Present</th>
-                            <th style="text-align: center;">Late</th>
-                            <th style="text-align: center;">Absent</th>
-                            <th style="text-align: center;">Days Marked</th>
-                            <th style="text-align: center;">Rate</th>
+                            <th style="text-align:center;">Present</th>
+                            <th style="text-align:center;">Late</th>
+                            <th style="text-align:center;">Absent</th>
+                            <th style="text-align:center;">Days Marked</th>
+                            <th style="text-align:center;">Rate</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -158,11 +163,11 @@
                         {
                             <tr>
                                 <td>@month.Label</td>
-                                <td style="text-align: center; color: #166534; font-weight: 600;">@month.Present</td>
-                                <td style="text-align: center; color: #92400e; font-weight: 600;">@month.Late</td>
-                                <td style="text-align: center; color: #991b1b; font-weight: 600;">@month.Absent</td>
-                                <td style="text-align: center;">@month.Marked</td>
-                                <td style="text-align: center; font-weight: 600;">@month.Rate%</td>
+                                <td style="text-align:center; color:var(--success); font-weight:700;">@month.Present</td>
+                                <td style="text-align:center; color:var(--warning); font-weight:700;">@month.Late</td>
+                                <td style="text-align:center; color:var(--danger); font-weight:700;">@month.Absent</td>
+                                <td style="text-align:center;">@month.Marked</td>
+                                <td style="text-align:center; font-weight:700;">@month.Rate%</td>
                             </tr>
                         }
                     </tbody>
@@ -170,7 +175,7 @@
             </div>
         }
 
-        <h3 style="font-size: 1rem; color: #722f37; margin: 24px 0 10px;">Daily Record</h3>
+        <h3 class="section-title">Daily record</h3>
         <div class="table-wrap">
             <table>
                 <thead>

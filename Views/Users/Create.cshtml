@@ -1,16 +1,20 @@
 @using DeFirdausPortal.Models
 @{
     ViewData["Title"] = "Create Teacher";
+    ViewData["Subtitle"] = "Set up a new teacher login account.";
     var classes = ViewBag.Classes as string[] ?? SchoolClasses.All;
 }
 
-<div class="card" style="max-width: 640px;">
+<div class="card" style="max-width:660px;">
     <div class="card-header">
-        <h2 class="card-title">Create Teacher</h2>
-        <a href="/Users/Index" class="btn btn-outline">← Back to Teachers</a>
+        <div>
+            <h2 class="card-title">Create Teacher</h2>
+            <p class="card-sub">Teacher accounts only — other roles are set up elsewhere.</p>
+        </div>
+        <a href="/Users/Index" class="btn btn-outline">&larr; Back to Teachers</a>
     </div>
 
-    <p style="color: #8a9bb0; font-size: 0.88rem; margin-bottom: 18px;">
+    <p class="hint">
         This screen only creates <strong>Teacher</strong> accounts — Admin, Proprietor, Secretary and
         Student accounts are set up elsewhere (students are enrolled on the
         <a href="/Students/Form">shared student form</a>). The school's single Admin / Proprietor /
@@ -21,58 +25,53 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="role" value="@Roles.Teacher" />
 
-        <div style="margin-bottom: 15px;">
-            <label>Full Name *</label>
-            <input type="text" name="fullName" required autocomplete="name"
-                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        <div class="form-group">
+            <label for="fullName">Full name *</label>
+            <input type="text" id="fullName" name="fullName" required autocomplete="name" />
         </div>
 
-        <div style="margin-bottom: 15px;">
-            <label>Email *</label>
-            <input type="email" name="email" required autocomplete="email"
-                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" required autocomplete="email" />
         </div>
 
-        <div style="margin-bottom: 15px;">
-            <label>Phone (optional)</label>
-            <input type="tel" name="phone" autocomplete="tel"
-                   style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
+        <div class="form-group">
+            <label for="phone">Phone <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel" />
         </div>
 
-        <div id="passwordField" style="margin-bottom: 15px;">
-            <label>Password *</label>
-            <div style="display: flex; gap: 6px;">
-                <input type="password" id="pw1" name="password" minlength="8" required autocomplete="new-password"
-                       style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
-                <button type="button" class="btn btn-outline" onclick="togglePw('pw1',this)" style="padding: 8px 10px;">Show</button>
+        <div id="passwordField" class="form-group">
+            <label for="pw1">Password *</label>
+            <div class="input-row">
+                <input type="password" id="pw1" name="password" minlength="8" required autocomplete="new-password" />
+                <button type="button" class="btn btn-outline" onclick="togglePw('pw1',this)">Show</button>
             </div>
-            <small style="color: #64748b;">Type a password the teacher can actually remember (8+ characters, e.g. a word + numbers). They must change it at first sign-in — so don't reuse a personal password.</small>
-            <div style="margin-top: 6px;">
-                <label style="font-size: 13px;">Confirm password</label>
-                <input type="password" id="pw2" name="confirmPassword" minlength="8" autocomplete="new-password"
-                       style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
-                <small id="pwMatch" style="color: #64748b;"></small>
+            <span class="field-hint">Type a password the teacher can actually remember (8+ characters, e.g. a word + numbers). They must change it at first sign-in — so don't reuse a personal password.</span>
+            <div style="margin-top:12px;">
+                <label for="pw2">Confirm password</label>
+                <input type="password" id="pw2" name="confirmPassword" minlength="8" autocomplete="new-password" />
+                <small id="pwMatch" class="field-hint"></small>
             </div>
-            <label style="display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 0.85rem; color: #475569;">
-                <input type="checkbox" id="makeMemorable" style="margin-top: 3px;" />
+            <label style="display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:0.85rem; color:var(--text-light); text-transform:none; letter-spacing:0; font-weight:500;">
+                <input type="checkbox" id="makeMemorable" style="margin-top:3px;" />
                 <span>Not sure what to choose? Tick this and we'll make a short, easy-to-say one for you (shown once on the next screen).</span>
             </label>
         </div>
 
-        <div style="margin-bottom: 15px;">
-            <label>Class (optional)</label>
-            <select name="className" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <div class="form-group">
+            <label for="className">Class <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+            <select id="className" name="className">
                 <option value="">No class yet — assign later</option>
                 @foreach (var cls in classes)
                 {
                     <option value="@cls">@cls</option>
                 }
             </select>
-            <small style="color: #64748b;">Optional: the teacher can also be assigned classes later from the Teachers list.</small>
+            <span class="field-hint">Optional: the teacher can also be assigned classes later from the Teachers list.</span>
         </div>
 
-        <div style="display: flex; gap: 10px;">
-            <button type="submit" class="btn btn-gold">✓ Create Teacher</button>
+        <div class="action-row">
+            <button type="submit" class="btn btn-primary">&#10003; Create Teacher</button>
             <a href="/Users/Index" class="btn btn-outline">Cancel</a>
         </div>
     </form>
@@ -90,10 +89,10 @@
             var p1 = document.getElementById('pw1'), p2 = document.getElementById('pw2'), m = document.getElementById('pwMatch');
             var make = document.getElementById('makeMemorable');
             function match() {
-                if (make && make.checked) { m.textContent = 'A short memorable password will be generated for you.'; m.style.color = '#64748b'; return; }
+                if (make && make.checked) { m.textContent = 'A short memorable password will be generated for you.'; m.style.color = 'var(--muted)'; return; }
                 if (!p1.value && !p2.value) { m.textContent = ''; return; }
-                if (p1.value === p2.value) { m.textContent = '✓ Passwords match.'; m.style.color = '#166534'; }
-                else { m.textContent = '✗ Passwords do not match yet.'; m.style.color = '#991b1b'; }
+                if (p1.value === p2.value) { m.textContent = '✓ Passwords match.'; m.style.color = 'var(--success)'; }
+                else { m.textContent = '✗ Passwords do not match yet.'; m.style.color = 'var(--danger)'; }
             }
             if (p1) p1.addEventListener('input', match);
             if (p2) p2.addEventListener('input', match);

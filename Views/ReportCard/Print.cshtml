@@ -3,13 +3,14 @@
 
 @{
     ViewData["Title"] = "Report Card";
+    ViewData["Subtitle"] = "Printable card — position and remarks come from the saved scores.";
 }
 
 <div class="card no-print">
     <div class="card-header">
         <h2 class="card-title">@Model.Term Report Card — @Model.Student.FirstName @Model.Student.LastName</h2>
         <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-gold" onclick="window.print()">Print / Save PDF</button>
+            <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
             <a href="/Teacher/EnterReportCard?studentId=@Model.Student.Id&term=@Uri.EscapeDataString(Model.Term)&session=@Uri.EscapeDataString(Model.Session)"
                class="btn btn-outline">Edit</a>
         </div>

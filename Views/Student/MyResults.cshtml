@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Results";
+    ViewData["Subtitle"] = "Your scores by subject and term.";
     var student = ViewBag.Student as Student;
     var terms   = ViewBag.Terms as string[] ?? Terms.All;
     var term    = (string?)ViewBag.Term;
@@ -13,20 +14,28 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Subject Results @(student != null ? $"— {student.FirstName} {student.LastName}" : "")</h2>
-        <a href="/Student/ReportCard" class="btn btn-gold">View Report Card</a>
+        <div>
+            <h2 class="card-title">Subject results@(student != null ? $" — {student.FirstName} {student.LastName}" : "")</h2>
+            <p class="card-sub">CA out of 30 · Exam out of 70 · Total out of 100</p>
+        </div>
+        <a href="/Student/ReportCard" class="btn btn-primary">View report card</a>
     </div>
 
-    <form method="get" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-        <select name="term" onchange="this.form.submit()" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <option value="">All Terms</option>
-            @foreach (var t in terms)
-            {
-                <option value="@t" selected="@(t == term)">@t</option>
-            }
-        </select>
-        <input type="text" name="session" value="@session" placeholder="Session"
-               style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; width: 120px;" />
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term" onchange="this.form.submit()">
+                <option value="">All Terms</option>
+                @foreach (var t in terms)
+                {
+                    <option value="@t" selected="@(t == term)">@t</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="session">Session</label>
+            <input type="text" id="session" name="session" value="@session" placeholder="Session" style="width:130px;" />
+        </div>
         <button type="submit" class="btn btn-outline">Load</button>
     </form>
 
@@ -44,24 +53,25 @@
                     @foreach (var result in Model)
                     {
                         <tr>
-                            <td>@result.Subject</td>
+                            <td><strong>@result.Subject</strong></td>
                             <td>@result.Term</td>
                             <td>@result.CA</td>
                             <td>@result.Exam</td>
                             <td><strong>@result.Total</strong></td>
-                            <td><span class="badge badge-blue">@result.Grade</span></td>
+                            <td><span class="badge badge-wine">@result.Grade</span></td>
                             <td>@result.Remark</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-        <p style="margin-top: 15px; color: #8a9bb0; font-size: 0.9rem;">
+        <p class="table-foot-note">
             Total: <strong>@total.ToString("0.##")</strong> · Average: <strong>@average.ToString("0.##")%</strong>
+            across @Model.Count subject@(Model.Count == 1 ? "" : "s")
         </p>
     }
     else
     {
-        <p style="padding: 20px; text-align: center; color: #8a9bb0;">No results recorded for this term yet.</p>
+        <div class="empty-state"><p>No results recorded for this term yet.</p></div>
     }
 </div>

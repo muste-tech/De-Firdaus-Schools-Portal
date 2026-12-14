@@ -3,27 +3,41 @@
 
 @{
     ViewData["Title"] = "Students";
+    ViewData["Subtitle"] = "Search and manage every student record.";
+    var search = ViewContext.HttpContext.Request.Query["search"].ToString();
+    var selectedClass = ViewContext.HttpContext.Request.Query["className"].ToString();
 }
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Student List</h2>
-        <a href="/Students/Form" class="btn btn-gold">+ Enroll Student</a>
+        <div>
+            <h2 class="card-title">Student list</h2>
+            <p class="card-sub">@(Model?.Count ?? 0) student(s) shown</p>
+        </div>
+        <a href="/Students/Form" class="btn btn-primary">+ Enroll Student</a>
     </div>
 
-    <div style="margin-bottom: 20px; display: flex; gap: 10px;">
-        <form method="get" asp-action="Students" style="display: flex; gap: 10px;">
-            <input type="text" name="search" placeholder="Search student..." style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;" />
-            <select name="className" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+    <form method="get" asp-action="Students" class="filter-bar">
+        <div class="field" style="flex:1 1 240px;">
+            <label for="search">Search</label>
+            <input type="text" id="search" name="search" value="@search" placeholder="Name or admission number" />
+        </div>
+        <div class="field">
+            <label for="className">Class</label>
+            <select id="className" name="className">
                 <option value="">All Classes</option>
                 @foreach (var cls in ViewBag.Classes)
                 {
-                    <option value="@cls">@cls</option>
+                    <option value="@cls" selected="@(cls == selectedClass)">@cls</option>
                 }
             </select>
-            <button type="submit" class="btn btn-primary">Search</button>
-        </form>
-    </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(selectedClass))
+        {
+            <a href="/Secretary/Students" class="btn btn-outline">Clear</a>
+        }
+    </form>
 
     @if (Model?.Count > 0)
     {
@@ -36,16 +50,16 @@
                         <th>Class</th>
                         <th>Phone</th>
                         <th>Status</th>
-                        <th>Actions</th>
+                        <th style="width:170px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var student in Model)
                     {
                         <tr>
-                            <td>@student.AdmissionNo</td>
+                            <td><strong>@student.AdmissionNo</strong></td>
                             <td>@student.FirstName @student.LastName</td>
-                            <td>@student.ClassName</td>
+                            <td>@student.ClassName@(string.IsNullOrWhiteSpace(student.Arm) ? "" : $" · {student.Arm}")</td>
                             <td>@student.PhoneNumber</td>
                             <td><span class="badge @(student.IsActive ? "badge-success" : "badge-danger")">@(student.IsActive ? "Active" : "Inactive")</span></td>
                             <td>
@@ -60,6 +74,9 @@
     }
     else
     {
-        <p style="padding: 20px; text-align: center;">No students found.</p>
+        <div class="empty-state">
+            <p>No students found.</p>
+            <p style="margin-top:10px;"><a href="/Students/Form" class="btn btn-primary">+ Enroll a student</a></p>
+        </div>
     }
 </div>

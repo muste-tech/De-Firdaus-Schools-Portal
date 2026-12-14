@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Report Card";
+    ViewData["Subtitle"] = "Your published report cards, term by term.";
     var cards   = ViewBag.Cards as List<ReportCard> ?? new List<ReportCard>();
     var student = ViewBag.Student as Student;
 
@@ -17,32 +18,35 @@
 
 @if (Model == null)
 {
-    <div class="card" style="text-align: center; padding: 40px;">
-        <div style="font-size: 2.5rem; margin-bottom: 10px;">📄</div>
-        <h2 class="card-title">No Report Card Published Yet</h2>
-        <p style="color: #8a9bb0; line-height: 1.7;">
+    <div class="card" style="text-align:center; padding:48px 24px;">
+        <div style="font-size:2.6rem; margin-bottom:12px;">&#128196;</div>
+        <h2 class="card-title">No report card published yet</h2>
+        <p class="hint" style="max-width:520px; margin:10px auto 20px;">
             The school has not released a report card for you yet. It will appear here the moment
             it is published — every term, past and present, stays available.
         </p>
-        <a href="/Student/MyResults" class="btn btn-outline">View Individual Results</a>
+        <a href="/Student/MyResults" class="btn btn-outline">View individual results</a>
     </div>
 }
 else
 {
     <div class="card no-print">
         <div class="card-header">
-            <h2 class="card-title">Report Card — @student?.FirstName @student?.LastName</h2>
-            <button type="button" class="btn btn-gold" onclick="window.print()">Print / Save PDF</button>
+            <div>
+                <h2 class="card-title">Report card — @student?.FirstName @student?.LastName</h2>
+                <p class="card-sub">@Model.Term · @Model.Session</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
         </div>
 
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             @if (older != null)
             {
-                <a href="@Link(older)" class="btn btn-outline">← Older (@older.Term)</a>
+                <a href="@Link(older)" class="btn btn-outline">&larr; Older (@older.Term)</a>
             }
 
-            <form method="get" asp-controller="Student" asp-action="ReportCard" style="display: flex; gap: 8px; margin: 0;">
-                <select name="term" style="padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <form method="get" asp-controller="Student" asp-action="ReportCard" style="display:flex; gap:8px; margin:0; align-items:center;">
+                <select name="term" aria-label="Report card term and session" style="width:auto;">
                     @foreach (var card in cards)
                     {
                         <option value="@card.Term" selected="@(card.Term == Model.Term && card.Session == Model.Session)">
@@ -56,13 +60,13 @@ else
 
             @if (newer != null)
             {
-                <a href="@Link(newer)" class="btn btn-outline">Newer (@newer.Term) →</a>
+                <a href="@Link(newer)" class="btn btn-outline">Newer (@newer.Term) &rarr;</a>
             }
         </div>
 
         @if (cards.Count > 1)
         {
-            <p style="margin-top: 12px; color: #8a9bb0; font-size: 0.85rem;">
+            <p class="hint" style="margin-top:12px; margin-bottom:0;">
                 @cards.Count report cards available —
                 viewing <strong>@(index + 1) of @cards.Count</strong> (@Model.Term, @Model.Session).
             </p>
