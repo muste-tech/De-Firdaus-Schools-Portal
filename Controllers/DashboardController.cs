@@ -16,6 +16,16 @@ namespace DeFirdausPortal.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return RedirectToAction("Index", "Home");
 
+            // Route by the account's REAL Identity roles first (the claims issued at
+            // sign-in) — never by the stored Role string alone, and never defaulting
+            // to the Student dashboard. The stored role is only a fallback, and an
+            // unrecognised account goes back to the sign-in page instead of anywhere.
+            if (User.IsInRole(Roles.Admin))      return RedirectToAction("Dashboard", "Admin");
+            if (User.IsInRole(Roles.Proprietor)) return RedirectToAction("Dashboard", "Proprietor");
+            if (User.IsInRole(Roles.Secretary))  return RedirectToAction("Dashboard", "Secretary");
+            if (User.IsInRole(Roles.Teacher))    return RedirectToAction("Dashboard", "Teacher");
+            if (User.IsInRole(Roles.Student))    return RedirectToAction("Dashboard", "Student");
+
             return user.Role switch
             {
                 Roles.Admin      => RedirectToAction("Dashboard", "Admin"),

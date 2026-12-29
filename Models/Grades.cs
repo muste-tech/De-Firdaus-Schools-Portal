@@ -83,10 +83,16 @@ namespace DeFirdausPortal.Models
             "No scores recorded for this term."
         };
 
-        /// <summary>True when a stored teacher remark is just an automatic band text (not typed words).</summary>
+        /// <summary>
+        /// True when a stored teacher remark is an automatic band text (not typed words).
+        /// Matches the student's own name AND the generic "This student" form, because a
+        /// remark generated before the student's name was known (or under an older scheme)
+        /// must still be recognised as automatic — never mistaken for typed words.
+        /// </summary>
         public static bool IsAutomaticTeacherRemark(string? stored, string? firstName) =>
             !string.IsNullOrWhiteSpace(stored) &&
-            AutoTeacherBandTexts(firstName).Any(t => string.Equals(t.Trim(), stored.Trim(), StringComparison.OrdinalIgnoreCase));
+            (AutoTeacherBandTexts(firstName).Any(t => string.Equals(t.Trim(), stored.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+             AutoTeacherBandTexts(null).Any(t => string.Equals(t.Trim(), stored.Trim(), StringComparison.OrdinalIgnoreCase)));
 
         /// <summary>True when a stored proprietor remark is just an automatic band text (not typed words).</summary>
         public static bool IsAutomaticProprietorRemark(string? stored) =>

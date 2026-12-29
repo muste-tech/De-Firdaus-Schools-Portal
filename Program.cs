@@ -217,6 +217,8 @@ app.UseStatusCodePagesWithReExecute("/Home/NotFound", "?code={0}");
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+// Deactivated accounts are signed out on their next page, not just at next sign-in.
+app.UseRequireActiveAccount();
 // Must run after authentication: funnels temporary-password accounts to ChangePassword.
 app.UseRequirePasswordChange();
 app.UseNavigationAudit();

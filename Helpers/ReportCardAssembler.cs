@@ -142,19 +142,20 @@ namespace DeFirdausPortal.Helpers
             var assessment = await db.ReportCards.FirstOrDefaultAsync(c =>
                 c.StudentId == student.Id && c.Term == term && c.Session == session);
 
-            // A stored remark is shown as-is when the sheet is attested (signed or
-            // published — frozen) or when it is custom-typed words. A stored AUTOMATIC
-            // remark, or a card that was never saved, is recomputed from the live
-            // average so the printed card always matches the scores on it.
-            var frozen = assessment != null && assessment.IsLocked;
-
+            // Custom-typed remarks are shown as entered. A stored AUTOMATIC remark is
+            // ALWAYS recomputed from the live average — even on a signed sheet — because
+            // an automatic remark is derived from the scores, not attested words: a
+            // student averaging 93 must never be shown "needs urgent help". Truly typed
+            // words stay frozen on a locked sheet (they are part of what was signed).
+            // Once the proprietor reopens a signed card (see ProprietorController),
+            // the signatures are removed and the sheet becomes editable again.
             var teacherRemark = !string.IsNullOrWhiteSpace(assessment?.TeacherRemark)
-                                && (frozen || !Grades.IsAutomaticTeacherRemark(assessment.TeacherRemark, student.FirstName))
+                                && !Grades.IsAutomaticTeacherRemark(assessment.TeacherRemark, student.FirstName)
                 ? assessment!.TeacherRemark
                 : Grades.AutoTeacherRemark(average, student.FirstName);
 
             var proprietorRemark = !string.IsNullOrWhiteSpace(assessment?.ProprietorRemark)
-                                   && (frozen || !Grades.IsAutomaticProprietorRemark(assessment.ProprietorRemark))
+                                   && !Grades.IsAutomaticProprietorRemark(assessment.ProprietorRemark)
                 ? assessment!.ProprietorRemark
                 : Grades.AutoProprietorRemark(average);
 

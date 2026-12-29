@@ -9,6 +9,11 @@
     var session = (string)ViewBag.Session;
     var card    = ViewBag.Card as ReportCard;
     var terms   = (string[])ViewBag.Terms;
+    // Only genuinely typed remarks belong in the boxes. An automatic remark left in
+    // the box would be posted back on save and mistaken for typed words — freezing
+    // a stale comment (e.g. "needs urgent help") onto a card whose scores improved.
+    var teacherTypedRemark    = card != null && !Grades.IsAutomaticTeacherRemark(card.TeacherRemark, student.FirstName) ? card.TeacherRemark : "";
+    var proprietorTypedRemark = card != null && !Grades.IsAutomaticProprietorRemark(card.ProprietorRemark) ? card.ProprietorRemark : "";
 }
 
 <div class="card no-print">
@@ -225,15 +230,19 @@
         </div>
 
         <h3 class="section-title">Remarks</h3>
-        <p class="hint">Leave a box blank and the portal writes an automatic remark from this term's average — your own typed words are kept, and an automatic remark refreshes whenever the scores change.</p>
+        <p class="hint">Leave a box blank and the portal automatically writes a remark from this term's average. Clear a box to go back to the automatic remark — an automatic remark always refreshes when scores change.</p>
         <div style="display:grid; gap:14px;">
             <div class="form-group" style="margin-bottom:0;">
                 <label for="teacherRemark">Class teacher's remark</label>
-                <textarea id="teacherRemark" name="teacherRemark" rows="2" placeholder="@(card?.TeacherRemark ?? "Automatic based on average")">@card?.TeacherRemark</textarea>
+                <textarea id="teacherRemark" name="teacherRemark" rows="2" placeholder="Automatic based on average">@teacherTypedRemark</textarea>
+                @if (!string.IsNullOrWhiteSpace(teacherTypedRemark))
+                {
+                    <p class="hint" style="margin-top:4px;">Your typed remark — clear the box on save to return to the automatic remark.</p>
+                }
             </div>
             <div class="form-group" style="margin-bottom:0;">
                 <label for="proprietorRemark">Proprietor's remark</label>
-                <textarea id="proprietorRemark" name="proprietorRemark" rows="2" placeholder="@(card?.ProprietorRemark ?? "Automatic based on average")">@card?.ProprietorRemark</textarea>
+                <textarea id="proprietorRemark" name="proprietorRemark" rows="2" placeholder="Automatic based on average">@proprietorTypedRemark</textarea>
                 @if (card?.IsProprietorSigned == true)
                 {
                     <p class="hint" style="margin-top:4px;">Countersigned — the proprietor's remark is locked.</p>

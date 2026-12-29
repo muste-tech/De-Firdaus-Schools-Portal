@@ -103,9 +103,17 @@ namespace DeFirdausPortal.Controllers
                 .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
                 .ToListAsync();
 
-            var saved = await _db.Attendances
+            var savedRows = await _db.Attendances
                 .Where(a => a.ClassName == selected && a.Date.Date == day)
-                .ToDictionaryAsync(a => a.StudentId, a => a.Status);
+                .ToListAsync();
+            var saved = savedRows.ToDictionary(a => a.StudentId, a => a.Status);
+
+            // Remember the term (and session) this day was actually saved under, so
+            // correcting an old register re-saves into the same term instead of
+            // quietly moving the day to 1st Term. A brand-new register defaults to
+            // the school's current term for that date.
+            var savedTerm    = savedRows.Select(a => a.Term).FirstOrDefault(t => Terms.All.Contains(t ?? ""));
+            var savedSession = savedRows.Select(a => a.Session).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
 
             ViewBag.Teacher   = teacher;
             ViewBag.MyClasses = myClasses;
@@ -113,6 +121,8 @@ namespace DeFirdausPortal.Controllers
             ViewBag.Day       = day;
             ViewBag.Saved     = saved;
             ViewBag.Terms     = Terms.All;
+            ViewBag.SelectedTerm    = savedTerm ?? PortalLookup.CurrentSchoolTerm(day);
+            ViewBag.SelectedSession = savedSession ?? CurrentSession();
             ViewBag.Session   = CurrentSession();
             ViewBag.AlreadyMarked = saved.Count > 0;
             return View(students);
@@ -347,8 +357,9 @@ namespace DeFirdausPortal.Controllers
             var selectedSession = string.IsNullOrWhiteSpace(session) ? CurrentSession() : session;
 
             // The picker is built over the FULL curriculum for this student's class,
-            // ticked for the subjects they already offer — plus anything already scored
-            // this term, which stays offered even if it was unticked by mistake.
+            // ticked for the subjects they already offer. A scored-but-unticked subject
+            // is NOT force-ticked: unticking it (and blanking its row) on save removes
+            // the wrongly-entered score — see SaveReportCard.
             var fullCurriculum = await SubjectCatalog.FullCurriculumForAsync(_db, student);
             var currentlyOffered = await SubjectCatalog.ForStudentAsync(_db, student);
             var offeredNames = new HashSet<string>(
@@ -359,7 +370,6 @@ namespace DeFirdausPortal.Controllers
                 .ToListAsync();
 
             var scoredNames = new HashSet<string>(results.Select(r => r.Subject), StringComparer.OrdinalIgnoreCase);
-            foreach (var n in scoredNames) offeredNames.Add(n);
 
             // Keep any SCORED subject that isn't in the curriculum file on the card too
             // (historical scores must stay visible). Enrolments alone do NOT add rows:
@@ -375,7 +385,7 @@ namespace DeFirdausPortal.Controllers
 
             var rows = ReportCardBuilder.BuildSubjects(pickerSubjects, results, selectedTerm, selectedSession);
             foreach (var row in rows)
-                row.IsOffered = offeredNames.Contains(row.Subject) || scoredNames.Contains(row.Subject);
+                row.IsOffered = offeredNames.Contains(row.Subject);
 
             ViewBag.FullSubjectCount = pickerSubjects.Count;
             ViewBag.OfferedCount = rows.Count(r => r.IsOffered);
@@ -428,23 +438,21 @@ namespace DeFirdausPortal.Controllers
             if (existingCard != null && existingCard.IsLocked)
             {
                 TempData["Error"] = existingCard.IsPublished
-                    ? "This report card is published and locked. Unpublish it before making changes."
-                    : "This report card has been signed and is locked. It can no longer be edited.";
+                    ? "This report card is published and locked. Unpublishing alone does not unlock it — the proprietor must reopen it (Proprietor → Report Cards) before it can be corrected."
+                    : "This report card has been signed and is locked. It can no longer be edited — ask the proprietor to reopen it (Proprietor → Report Cards) if something needs correcting.";
                 return RedirectToAction("EnterReportCard", new { studentId, term, session });
             }
 
             var user = await _userManager.GetUserAsync(User);
 
             // The teacher picks, from the full class curriculum, the subjects this
-            // student is offering on this card. Tick = offered. Anything already
-            // scored this term is kept offered even if unticked, so saving the
-            // picker can never orphan an existing score.
+            // student is offering on this card. Tick = offered. Unticking a subject
+            // removes it from the card — and any score entered for it this term is
+            // deleted below — so a wrongly-scored subject can be fixed (this replaces
+            // the old rule that force-kept every previously scored subject offered).
             var picked = form["offeredSubjects"].ToString()
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var alreadyScored = await _db.Results
-                .Where(r => r.StudentId == studentId && r.Term == term && r.Session == session && r.Total > 0)
-                .Select(r => r.Subject).Distinct().ToListAsync();
-            var effectiveOffered = picked.Concat(alreadyScored).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var effectiveOffered = picked.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
             var fullCurriculum = await SubjectCatalog.FullCurriculumForAsync(_db, student);
             var offered = fullCurriculum
@@ -455,14 +463,36 @@ namespace DeFirdausPortal.Controllers
             // is locked — locked sheets were already rejected above.
             await SubjectCatalog.SetOfferedSubjectsAsync(_db, studentId, student.ClassName, effectiveOffered);
 
+            // Unticked subjects are not posted back with score fields, so their rows
+            // never reach the loop below. Remove any score stored this term for a
+            // subject the teacher unticked, so it stops counting in every total.
+            var untickedScores = await _db.Results
+                .Where(r => r.StudentId == studentId && r.Term == term && r.Session == session
+                            && !effectiveOffered.Contains(r.Subject))
+                .ToListAsync();
+            // Contains() above is case-sensitive at the SQL level?guarded by the
+            // loop below for any case-variant the query might have missed.
+            foreach (var stray in untickedScores)
+            {
+                if (!effectiveOffered.Any(n => string.Equals(n, stray.Subject, StringComparison.OrdinalIgnoreCase)))
+                    _db.Results.Remove(stray);
+            }
+
             foreach (var subject in offered)
             {
                 var caRaw   = form[$"ca_{subject.Name}"].ToString();
                 var examRaw = form[$"exam_{subject.Name}"].ToString();
 
-                // Blank row = subject not scored this term; skip it.
+                // Blank row = no score for this subject this term. If a score was
+                // entered before by mistake, blanking the row and saving removes it,
+                // so it stops counting in the average and disappears from the card.
                 if (string.IsNullOrWhiteSpace(caRaw) && string.IsNullOrWhiteSpace(examRaw))
+                {
+                    var stray = await _db.Results.FirstOrDefaultAsync(r =>
+                        r.StudentId == studentId && r.Subject == subject.Name && r.Term == term && r.Session == session);
+                    if (stray != null) _db.Results.Remove(stray);
                     continue;
+                }
 
                 if (!decimal.TryParse(caRaw,   out var ca))   ca   = 0;
                 if (!decimal.TryParse(examRaw, out var exam)) exam = 0;
@@ -571,6 +601,15 @@ namespace DeFirdausPortal.Controllers
                             e.Entity.StudentId == studentId && e.Entity.Term == term && e.Entity.Session == session)
                 .Select(e => e.Entity).ToList();
             termResults.AddRange(pending);
+
+            // Exclude rows deleted in this save (blanked or unticked wrong subjects),
+            // so the average — and both remarks — reflect only what remains.
+            var deletedIds = _db.ChangeTracker.Entries<Result>()
+                .Where(e => e.State == EntityState.Deleted &&
+                            e.Entity.StudentId == studentId && e.Entity.Term == term && e.Entity.Session == session)
+                .Select(e => e.Entity.Id).ToHashSet();
+            if (deletedIds.Count > 0)
+                termResults.RemoveAll(r => deletedIds.Contains(r.Id));
 
             var average = termResults.Count == 0
                 ? 0

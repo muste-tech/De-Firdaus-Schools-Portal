@@ -49,6 +49,38 @@
             <textarea id="proprietorRemark" rows="2">@Model.ProprietorRemark</textarea>
         </div>
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(card.ReopenReason))
+    {
+        <div style="margin-top:16px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--wine-tint);">
+            <strong>Reopened for correction</strong>
+            <div style="font-size:0.88rem; margin-top:4px;">“@card.ReopenReason”</div>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+                By @card.ReopenedBy · @card.ReopenedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt") — both signatures are needed again before this sheet can be published.
+            </div>
+        </div>
+    }
+
+    @if (card.IsLocked)
+    {
+        <form method="post" asp-action="ReopenReportCard" style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@card.Id" />
+            <input type="hidden" name="className" value="@Model.ClassName" />
+            <input type="hidden" name="term" value="@Model.Term" />
+            <input type="hidden" name="session" value="@Model.Session" />
+            <div class="form-group" style="margin-bottom:10px;">
+                <label for="reopenReason">Reopen this signed sheet for correction</label>
+                <textarea id="reopenReason" name="reason" rows="2" required
+                          placeholder="Reason — e.g. Wrong subject scored for this student; teacher to correct and both to re-sign."></textarea>
+            </div>
+            <p style="color:var(--muted); font-size:0.85rem; margin:0 0 10px 0;">
+                Reopening removes both signatures and unpublishes the card. The teacher must correct and re-sign,
+                and you must countersign again, before it can be published.
+            </p>
+            <button type="submit" class="btn btn-outline">&#128275; Reopen for correction</button>
+        </form>
+    }
 </div>
 
 <partial name="_ReportCard" model="Model" />

@@ -135,6 +135,10 @@
                                 {
                                     <span class="badge badge-success">Published</span>
                                 }
+                                else if (!string.IsNullOrWhiteSpace(card.ReopenReason))
+                                {
+                                    <span class="badge badge-wine">Reopened</span>
+                                }
                                 else
                                 {
                                     <span class="badge badge-warning">Draft</span>

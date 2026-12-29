@@ -616,6 +616,15 @@ namespace DeFirdausPortal.Migrations
                     b.Property<int>("Punctuality")
                         .HasColumnType("int");
 
+                    b.Property<string>("ReopenReason")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ReopenedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ReopenedBy")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Session")
                         .IsRequired()
                         .HasColumnType("varchar(255)");

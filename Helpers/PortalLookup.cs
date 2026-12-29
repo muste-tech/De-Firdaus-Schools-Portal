@@ -67,6 +67,18 @@ namespace DeFirdausPortal.Helpers
         }
 
         /// <summary>
+        /// The school's current term for a date: 1st Term Sep–Dec, 2nd Term Jan–Apr,
+        /// 3rd Term May–Aug. Used to default a NEW attendance register so it lands in
+        /// the term the school is actually in, instead of always 1st Term.
+        /// </summary>
+        public static string CurrentSchoolTerm(DateTime date) => date.Month switch
+        {
+            >= 9 => Terms.First,
+            >= 5 => Terms.Third,
+            _    => Terms.Second
+        };
+
+        /// <summary>
         /// Groups already-fetched attendance rows into weeks, newest first. Done in memory so
         /// the weekly view costs no extra query per week.
         /// </summary>

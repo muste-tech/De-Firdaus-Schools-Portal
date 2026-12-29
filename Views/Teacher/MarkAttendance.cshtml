@@ -56,13 +56,13 @@
                     <select id="term" name="term" required>
                         @foreach (var term in (string[])ViewBag.Terms)
                         {
-                            <option value="@term">@term</option>
+                            <option value="@term" selected="@(term == (string)ViewBag.SelectedTerm)">@term</option>
                         }
                     </select>
                 </div>
                 <div class="field">
                     <label for="session">Session</label>
-                    <input type="text" id="session" name="session" value="@ViewBag.Session" required style="width:140px;" />
+                    <input type="text" id="session" name="session" value="@ViewBag.SelectedSession" required style="width:140px;" />
                 </div>
                 <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-outline" onclick="markAll('Present')">All present</button>

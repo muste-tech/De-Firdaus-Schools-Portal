@@ -61,6 +61,16 @@ namespace DeFirdausPortal.Models
         /// <summary>When true, the student can see this report card in the portal.</summary>
         public bool IsPublished { get; set; }
 
+        /// <summary>
+        /// Why the proprietor reopened this signed sheet for correction (see
+        /// ProprietorController.ReopenReportCard). Kept on the record so the audit
+        /// trail shows who unlocked a signed card and why; cleared when both
+        /// signatures are gathered again.
+        /// </summary>
+        public string?   ReopenReason     { get; set; }
+        public DateTime? ReopenedAt       { get; set; }
+        public string?   ReopenedBy       { get; set; }
+
         /// <summary>When the student opened this card in the portal (null = not yet seen).</summary>
         public DateTime? StudentViewedAt { get; set; }
 

@@ -22,8 +22,19 @@ namespace DeFirdausPortal.Controllers
 
         public async Task<IActionResult> Index()
         {
+            // A signed-in user never sees the public sign-in home: forward them to
+            // THEIR OWN dashboard by their real Identity role. The public home (and
+            // its login form) is only for anonymous visitors — showing it to staff
+            // made the homepage look like it defaulted to a student view.
             if (User.Identity?.IsAuthenticated == true)
+            {
+                if (User.IsInRole(Roles.Admin))      return RedirectToAction("Dashboard", "Admin");
+                if (User.IsInRole(Roles.Proprietor)) return RedirectToAction("Dashboard", "Proprietor");
+                if (User.IsInRole(Roles.Secretary))  return RedirectToAction("Dashboard", "Secretary");
+                if (User.IsInRole(Roles.Teacher))    return RedirectToAction("Dashboard", "Teacher");
+                if (User.IsInRole(Roles.Student))    return RedirectToAction("Dashboard", "Student");
                 return RedirectToAction("Index", "Dashboard");
+            }
 
             if (_env.IsDevelopment())
                 ViewBag.DemoAccounts = await DemoAccountsAsync();

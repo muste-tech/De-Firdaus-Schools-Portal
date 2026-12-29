@@ -9,7 +9,9 @@
         if (User.IsInRole("Proprietor")) return "Proprietor";
         if (User.IsInRole("Secretary"))  return "Secretary";
         if (User.IsInRole("Teacher"))    return "Teacher";
-        return "Student";
+        if (User.IsInRole("Student"))    return "Student";
+        // Unknown/anonymous: never label anyone a student by default.
+        return User.Identity?.IsAuthenticated == true ? "Staff" : "Welcome";
     }
     string Active(string c, string? a = null) =>
         string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) &&

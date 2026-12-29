@@ -117,9 +117,56 @@ namespace DeFirdausPortal.Controllers
             card.ProprietorSignature = string.IsNullOrWhiteSpace(me?.FullName) ? "Proprietor" : me!.FullName;
             card.ProprietorSignedAt  = DateTime.UtcNow;
             card.UpdatedAt           = DateTime.UtcNow;
+
+            // Completing the pair again after a reopen closes the correction cycle:
+            // the reopen record is cleared once the sheet is fully re-signed.
+            if (card.IsTeacherSigned) { card.ReopenReason = null; card.ReopenedAt = null; card.ReopenedBy = null; }
+
             await _db.SaveChangesAsync();
 
             TempData["Success"] = $"Report card countersigned{(student == null ? "" : $" for {student.FirstName} {student.LastName}")}. The class teacher can publish it now.";
+            return RedirectToAction(nameof(ReportCards), new { className, term, session });
+        }
+
+        /// <summary>
+        /// Reopens a signed (and possibly published) sheet so a mistake can be corrected.
+        /// Both signatures and the publication are removed — nothing can be published again
+        /// until teacher and proprietor have both signed afresh. A reason is required and
+        /// kept on the record, so unlocking a signed card is always explained.
+        /// </summary>
+        [HttpPost][ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReopenReportCard(int id, string? reason, string? className, string? term, string? session)
+        {
+            var card = await _db.ReportCards.Include(c => c.Student).FirstOrDefaultAsync(c => c.Id == id);
+            if (card == null) return NotFound();
+
+            if (!card.IsLocked)
+            {
+                TempData["Info"] = "This sheet is not signed or published, so it is already open for editing.";
+                return RedirectToAction(nameof(ViewReportCard), new { id });
+            }
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Please give a reason for reopening this signed sheet.";
+                return RedirectToAction(nameof(ViewReportCard), new { id });
+            }
+
+            var studentName = card.Student != null ? $"{card.Student.FirstName} {card.Student.LastName}" : "this student";
+            var me = await _userManager.GetUserAsync(User);
+
+            card.TeacherSignature    = null;
+            card.TeacherSignedAt     = null;
+            card.ProprietorSignature = null;
+            card.ProprietorSignedAt  = null;
+            card.IsPublished         = false;
+            card.ReopenReason         = reason.Trim();
+            card.ReopenedAt           = DateTime.UtcNow;
+            card.ReopenedBy           = me?.FullName ?? "Proprietor";
+            card.UpdatedAt            = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = $"Sheet for {studentName} reopened. The class teacher can now correct it — both signatures are needed again before publishing.";
             return RedirectToAction(nameof(ReportCards), new { className, term, session });
         }
 
