@@ -119,8 +119,10 @@ namespace DeFirdausPortal.Controllers
         }
 
         /// <summary>
-        /// Saves the day's attendance. Existing rows for that class/day are replaced, so this
-        /// acts as an upsert and the teacher can correct a mistake. Fields are keyed per student
+        /// Saves the day's attendance as a per-student upsert: only the students actually
+        /// marked in this submission are inserted/updated. Students left unmarked keep any
+        /// status saved earlier that day — so reopening the page in a second tab and saving
+        /// a blank form can never wipe the existing register. Fields are keyed per student
         /// (status_{id}) so each row has its own radio group.
         /// </summary>
         [HttpPost][ValidateAntiForgeryToken]
@@ -140,32 +142,53 @@ namespace DeFirdausPortal.Controllers
                 .Where(s => s.ClassName == className && s.IsActive)
                 .ToListAsync();
 
-            var existing = await _db.Attendances
-                .Where(a => a.ClassName == className && a.Date.Date == date)
-                .ToListAsync();
-            if (existing.Count > 0) _db.Attendances.RemoveRange(existing);
-
             var user = await _userManager.GetUserAsync(User);
             var saved = 0;
+            var markedIds = new List<int>();
 
             foreach (var student in students)
             {
                 var raw = form[$"status_{student.Id}"].ToString();
-                if (string.IsNullOrWhiteSpace(raw)) continue;           // unmarked: not recorded
+                if (string.IsNullOrWhiteSpace(raw)) continue;           // unmarked: leave any saved status untouched
                 if (raw != "Present" && raw != "Absent" && raw != "Late") continue;
 
-                _db.Attendances.Add(new AttendanceRecord
+                var existing = await _db.Attendances.FirstOrDefaultAsync(
+                    a => a.StudentId == student.Id && a.Date.Date == date);
+
+                if (existing != null)
                 {
-                    StudentId = student.Id,
-                    ClassName = className,
-                    Date      = date,
-                    WeekStart = AttendanceService.WeekStartFor(date),
-                    Status    = raw,
-                    MarkedBy  = user?.FullName ?? "",
-                    Term      = term,
-                    Session   = session
-                });
+                    // Update in place so correcting a mistake never duplicates the row.
+                    existing.Status    = raw;
+                    existing.ClassName = className;
+                    existing.WeekStart = AttendanceService.WeekStartFor(date);
+                    existing.MarkedBy  = user?.FullName ?? existing.MarkedBy;
+                    existing.Term      = term;
+                    existing.Session   = session;
+                }
+                else
+                {
+                    _db.Attendances.Add(new AttendanceRecord
+                    {
+                        StudentId = student.Id,
+                        ClassName = className,
+                        Date      = date,
+                        WeekStart = AttendanceService.WeekStartFor(date),
+                        Status    = raw,
+                        MarkedBy  = user?.FullName ?? "",
+                        Term      = term,
+                        Session   = session
+                    });
+                }
                 saved++;
+                markedIds.Add(student.Id);
+            }
+
+            if (saved == 0)
+            {
+                // Nothing was marked in this submission. Existing attendance for the day
+                // (e.g. saved moments ago from another tab) must be left exactly as it is.
+                TempData["Info"] = "No student was marked, so nothing was changed.";
+                return RedirectToAction("MarkAttendance", new { className, date = date.ToString("yyyy-MM-dd") });
             }
 
             await _db.SaveChangesAsync();
@@ -173,18 +196,13 @@ namespace DeFirdausPortal.Controllers
             // Keep the report sheet's term figures in step with the register, so the sheet never
             // has to count attendance rows when it is opened. Signed/published sheets are
             // locked (see ReportCard.IsLocked) and are not rewritten.
-            if (saved > 0)
+            foreach (var studentId in markedIds)
             {
-                foreach (var student in students)
-                {
-                    await AttendanceService.SyncToReportCardAsync(
-                        _db, student.Id, className, term, session);
-                }
+                await AttendanceService.SyncToReportCardAsync(
+                    _db, studentId, className, term, session);
             }
 
-            TempData["Success"] = saved == 0
-                ? "No student was marked, so nothing was saved."
-                : $"Attendance saved for {saved} student{(saved == 1 ? "" : "s")} in {className}.";
+            TempData["Success"] = $"Attendance saved for {saved} student{(saved == 1 ? "" : "s")} in {className}.";
             return RedirectToAction("MarkAttendance", new { className, date = date.ToString("yyyy-MM-dd") });
         }
 
