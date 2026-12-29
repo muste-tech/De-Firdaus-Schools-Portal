@@ -49,7 +49,10 @@
             <span class="field-hint">Type a password the teacher can actually remember (8+ characters, e.g. a word + numbers). They must change it at first sign-in — so don't reuse a personal password.</span>
             <div style="margin-top:12px;">
                 <label for="pw2">Confirm password</label>
-                <input type="password" id="pw2" name="confirmPassword" minlength="8" autocomplete="new-password" />
+                <div class="input-row">
+                    <input type="password" id="pw2" name="confirmPassword" minlength="8" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline" onclick="togglePw('pw2',this)">Show</button>
+                </div>
                 <small id="pwMatch" class="field-hint"></small>
             </div>
             <label style="display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:0.85rem; color:var(--text-light); text-transform:none; letter-spacing:0; font-weight:500;">

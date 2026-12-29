@@ -177,7 +177,10 @@
 
                         <div class="form-group">
                             <label for="loginPassword">Password</label>
-                            <input type="password" id="loginPassword" name="password" placeholder="Your password" required autocomplete="current-password" />
+                            <div class="input-row" style="display:flex; gap:8px;">
+                                <input type="password" id="loginPassword" name="password" placeholder="Your password" required autocomplete="current-password" style="flex:1;" />
+                                <button type="button" class="btn btn-outline" id="toggleLoginPw">Show</button>
+                            </div>
                         </div>
 
                         <div class="form-group">
@@ -252,6 +255,17 @@
     </footer>
 
     <script>
+        // Show/Hide the typed password on the login form.
+        var toggleLoginPw = document.getElementById('toggleLoginPw');
+        if (toggleLoginPw) {
+            toggleLoginPw.addEventListener('click', function () {
+                var f = document.getElementById('loginPassword');
+                var show = f.type === 'password';
+                f.type = show ? 'text' : 'password';
+                toggleLoginPw.textContent = show ? 'Hide' : 'Show';
+            });
+        }
+
         document.querySelectorAll('.demo-row').forEach(function (row) {
             row.addEventListener('click', function () {
                 document.getElementById('loginEmail').value = row.dataset.email;
