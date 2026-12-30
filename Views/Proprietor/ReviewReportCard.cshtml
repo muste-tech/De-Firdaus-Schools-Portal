@@ -6,6 +6,10 @@
     ViewData["Subtitle"] = "Review the sheet, adjust your remark if you wish, then countersign.";
     var card = Model.Assessment;
     var awaitingProprietor = card.IsTeacherSigned && !card.IsProprietorSigned;
+    // Only genuinely typed words go in the box / hidden field. Seeding the box with
+    // the automatic text would post it back as "typed" and freeze it on the sheet.
+    var proprietorTypedRemark = !Grades.IsAutomaticProprietorRemark(card.ProprietorRemark) ? card.ProprietorRemark : "";
+    var isProprietor = User.IsInRole("Proprietor");
 }
 
 <div class="card no-print">
@@ -16,7 +20,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
-            @if (awaitingProprietor)
+            @if (awaitingProprietor && isProprietor)
             {
                 <form method="post" asp-action="SignReportCard" style="margin:0">
                     @Html.AntiForgeryToken()
@@ -24,7 +28,7 @@
                     <input type="hidden" name="className" value="@Model.ClassName" />
                     <input type="hidden" name="term" value="@Model.Term" />
                     <input type="hidden" name="session" value="@Model.Session" />
-                    <input type="hidden" name="proprietorRemark" id="proprietorRemarkMirror" value="@Model.ProprietorRemark" />
+                    <input type="hidden" name="proprietorRemark" id="proprietorRemarkMirror" value="@proprietorTypedRemark" />
                     <button type="submit" class="btn btn-primary">&#9997; Countersign this sheet</button>
                 </form>
             }
@@ -39,16 +43,23 @@
         </div>
     </div>
     <p style="color:#8a9bb0; font-size:0.9rem;">
-        The remarks below are calculated from the saved scores. You can replace your own remark with your own words —
-        it is stored when you countersign. Leave it as the automatic text to keep the calculated remark.
+        Leave the box blank and the portal writes an automatic remark from the saved scores.
+        Type your own words and they are stored when you countersign. Clear the box on save to go back to automatic.
     </p>
 
-    <div style="display:grid; gap:14px; margin-top:6px;">
-        <div class="form-group" style="margin-bottom:0;">
-            <label for="proprietorRemark">Proprietor's remark</label>
-            <textarea id="proprietorRemark" rows="2">@Model.ProprietorRemark</textarea>
+    @if (isProprietor)
+    {
+        <div style="display:grid; gap:14px; margin-top:6px;">
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="proprietorRemark">Proprietor's remark</label>
+                <textarea id="proprietorRemark" rows="2" placeholder="Automatic based on average">>@proprietorTypedRemark</textarea>
+            </div>
         </div>
-    </div>
+    }
+    else
+    {
+        <p style="font-size:0.9rem;"><strong>Proprietor's remark:</strong> @(string.IsNullOrWhiteSpace(Model.ProprietorRemark) ? "—" : Model.ProprietorRemark)</p>
+    }
 
     @if (!string.IsNullOrWhiteSpace(card.ReopenReason))
     {
@@ -61,7 +72,7 @@
         </div>
     }
 
-    @if (card.IsLocked)
+    @if (card.IsLocked && isProprietor)
     {
         <form method="post" asp-action="ReopenReportCard" style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
             @Html.AntiForgeryToken()

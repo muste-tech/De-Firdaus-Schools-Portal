@@ -53,8 +53,8 @@ namespace DeFirdausPortal.Models
         /// <summary>
         /// Once either signature is present the sheet is attested: scores, behaviour,
         /// attendance figures and remarks may no longer be changed by the teacher.
-        /// (Unpublish alone does not unlock it — the signature must be removed first,
-        /// which only happens through an explicit unsign flow.)
+        /// (Unpublish alone does not unlock it — the proprietor must reopen the sheet,
+        /// which removes both signatures; see ProprietorController.ReopenReportCard.)
         /// </summary>
         public bool IsLocked => IsTeacherSigned || IsProprietorSigned || IsPublished;
 

@@ -13,7 +13,9 @@ namespace DeFirdausPortal.Controllers
     /// admissions and login-audit screens have been removed — the proprietor now
     /// oversees students, teachers, attendance and countersigning report cards.
     /// </summary>
-    [Authorize(Roles = "Proprietor")]
+    // Admin may also open the report-card oversight pages (read-only review);
+    // countersigning/reopening stay Proprietor-only via the per-action checks below.
+    [Authorize(Roles = "Proprietor,Admin")]
     public class ProprietorController : Controller
     {
         private readonly ApplicationDbContext         _db;
@@ -92,6 +94,9 @@ namespace DeFirdausPortal.Controllers
         [HttpPost][ValidateAntiForgeryToken]
         public async Task<IActionResult> SignReportCard(int id, string? className, string? term, string? session, string? proprietorRemark)
         {
+            // Countersigning is the proprietor's attestation — Admin can review but not sign.
+            if (!User.IsInRole(Roles.Proprietor)) return Forbid();
+
             var card = await _db.ReportCards.FirstOrDefaultAsync(c => c.Id == id);
             if (card == null) return NotFound();
 
@@ -104,6 +109,15 @@ namespace DeFirdausPortal.Controllers
             if (card.IsProprietorSigned)
             {
                 TempData["Info"] = "This sheet is already countersigned.";
+                return RedirectToAction(nameof(ReportCards), new { className, term, session });
+            }
+
+            // Countersigning an empty sheet attests to nothing — block and say so.
+            var hasScores = await _db.Results.AnyAsync(r =>
+                r.StudentId == card.StudentId && r.Term == card.Term && r.Session == card.Session);
+            if (!hasScores)
+            {
+                TempData["Error"] = "This sheet has no scores yet, so it cannot be countersigned.";
                 return RedirectToAction(nameof(ReportCards), new { className, term, session });
             }
 
@@ -137,6 +151,8 @@ namespace DeFirdausPortal.Controllers
         [HttpPost][ValidateAntiForgeryToken]
         public async Task<IActionResult> ReopenReportCard(int id, string? reason, string? className, string? term, string? session)
         {
+            if (!User.IsInRole(Roles.Proprietor)) return Forbid();
+
             var card = await _db.ReportCards.Include(c => c.Student).FirstOrDefaultAsync(c => c.Id == id);
             if (card == null) return NotFound();
 

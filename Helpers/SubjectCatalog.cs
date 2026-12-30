@@ -88,7 +88,7 @@ namespace DeFirdausPortal.Helpers
             if (subjectIds.Count == 0) return 0;
 
             var existing = await db.StudentSubjects
-                .Where(ss => ss.StudentId == studentId && subjectIds.Contains(ss.SubjectId))
+                .Where(ss => ss.StudentId == studentId && ss.Term == "" && subjectIds.Contains(ss.SubjectId))
                 .ToListAsync(ct);
 
             var added = 0;
@@ -98,7 +98,8 @@ namespace DeFirdausPortal.Helpers
                 {
                     StudentId = studentId,
                     SubjectId = subjectId,
-                    IsActive  = true
+                    IsActive  = true,
+                    Term      = ""
                 });
                 added++;
             }
@@ -116,29 +117,41 @@ namespace DeFirdausPortal.Helpers
         }
 
         /// <summary>
+        /// All enrolment rows for one student (any term). Rows with <c>Term == ""</c> are
+        /// the enrolment default; rows with a term set belong to that term's card only.
+        /// </summary>
+        public static async Task<List<StudentSubject>> OffersForAsync(
+            ApplicationDbContext db, int studentId, CancellationToken ct = default) =>
+            await db.StudentSubjects
+                .Include(ss => ss.Subject)
+                .Where(ss => ss.StudentId == studentId && ss.Subject != null)
+                .ToListAsync(ct);
+
+        /// <summary>
         /// The subjects one student currently offers (active enrolments), in curriculum
         /// order. Falls back to the class curriculum when the database has not been
         /// synced yet, so screens never come up empty.
+        ///
+        /// Offer choices are PER TERM: when <paramref name="term"/> is given, that term's
+        /// own rows win; if none exist yet, the "" default rows apply. Seeding another
+        /// term's rows must never rewrite this term's choices.
         /// </summary>
         public static async Task<List<Subject>> ForStudentAsync(
-            ApplicationDbContext db, Student student, CancellationToken ct = default)
+            ApplicationDbContext db, Student student, string? term = null, CancellationToken ct = default)
         {
-            var offered = await db.StudentSubjects
-                .Include(ss => ss.Subject)
-                .Where(ss => ss.StudentId == student.Id && ss.IsActive && ss.Subject != null)
-                .Select(ss => ss.Subject!)
-                .ToListAsync(ct);
+            var allRows = await OffersForAsync(db, student.Id, ct);
+            var rows = EffectiveRows(allRows, term);
 
-            if (offered.Count == 0)
+            var offered = rows.Where(ss => ss.IsActive).Select(ss => ss.Subject!).ToList();
+
+            if (rows.Count == 0)
             {
                 // Fall back to the full default offer ONLY for a student who has no
-                // enrolment rows at all (never enrolled / database not synced yet).
-                // A student whose teacher unticked everything HAS rows (all
-                // inactive) — that is a deliberate choice, so the empty list stands
-                // and their report card correctly shows no unticked subjects.
-                var anyRows = await db.StudentSubjects
-                    .AnyAsync(ss => ss.StudentId == student.Id, ct);
-                if (!anyRows)
+                // enrolment rows at all in the effective set (never enrolled /
+                // database not synced yet). Rows that all exist but are inactive are
+                // a deliberate choice, so the empty list stands and their report card
+                // correctly shows no unticked subjects.
+                if (allRows.Count == 0)
                 {
                     return DefaultOfferedFor(student.ClassName, student.Arm)
                         .Select(name => new Subject { Name = name, ClassName = student.ClassName })
@@ -185,13 +198,29 @@ namespace DeFirdausPortal.Helpers
         }
 
         /// <summary>
-        /// Sets a student's offered subjects to exactly <paramref name="selectedSubjectNames"/>
-        /// (matched against the class curriculum). Subjects dropped this way are marked
-        /// inactive, not deleted, so past scores keep pointing at their enrolment row.
-        /// Returns how many offers changed.
+        /// The rows that decide what a student offers for <paramref name="term"/>: the
+        /// term's own rows if any exist, otherwise the enrolment-default ("") rows.
+        /// </summary>
+        public static List<StudentSubject> EffectiveRows(IEnumerable<StudentSubject> allRows, string? term)
+        {
+            var list = allRows.ToList();
+            if (string.IsNullOrWhiteSpace(term)) return list;
+            var forTerm = list.Where(ss => string.Equals(ss.Term, term, StringComparison.OrdinalIgnoreCase)).ToList();
+            return forTerm.Count > 0
+                ? forTerm
+                : list.Where(ss => string.IsNullOrWhiteSpace(ss.Term)).ToList();
+        }
+
+        /// <summary>
+        /// Sets a student's offered subjects for ONE term to exactly
+        /// <paramref name="selectedSubjectNames"/> (matched against the class curriculum).
+        /// Subjects dropped this way are marked inactive, not deleted, so past scores keep
+        /// pointing at their enrolment row. The choice is stored on term-specific rows:
+        /// saving 2nd Term creates/updates 2nd-Term rows only and can never touch the
+        /// choice (or scores) of 1st Term. Returns how many offers changed.
         /// </summary>
         public static async Task<int> SetOfferedSubjectsAsync(
-            ApplicationDbContext db, int studentId, string className,
+            ApplicationDbContext db, int studentId, string className, string term,
             IEnumerable<string> selectedSubjectNames, CancellationToken ct = default)
         {
             // Make sure the Subject rows exist first (a fresh class may not be synced yet).
@@ -215,9 +244,32 @@ namespace DeFirdausPortal.Helpers
                 .Where(s => selectedSubjectNames.Any(n => string.Equals(n, s.Name, StringComparison.OrdinalIgnoreCase)))
                 .Select(s => s.Id));
 
-            var offers = await db.StudentSubjects
+            var allOffers = await db.StudentSubjects
                 .Where(ss => ss.StudentId == studentId)
                 .ToListAsync(ct);
+
+            // This term's own rows. On the FIRST save for a term there are none yet, so
+            // seed them from the enrolment default (later saves then only ever touch
+            // this term's rows — other terms keep their own choices untouched).
+            var offers = allOffers
+                .Where(ss => string.Equals(ss.Term, term, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (offers.Count == 0)
+            {
+                var seed = allOffers.Where(ss => string.IsNullOrWhiteSpace(ss.Term)).ToList();
+                foreach (var row in seed)
+                {
+                    var copy = new StudentSubject
+                    {
+                        StudentId = row.StudentId,
+                        SubjectId = row.SubjectId,
+                        IsActive  = row.IsActive,
+                        Term      = term
+                    };
+                    db.StudentSubjects.Add(copy);
+                    offers.Add(copy);
+                }
+            }
 
             var changed = 0;
             foreach (var offer in offers)
@@ -229,7 +281,7 @@ namespace DeFirdausPortal.Helpers
             foreach (var subjectId in wanted)
             {
                 if (offers.Any(o => o.SubjectId == subjectId)) continue;
-                db.StudentSubjects.Add(new StudentSubject { StudentId = studentId, SubjectId = subjectId, IsActive = true });
+                db.StudentSubjects.Add(new StudentSubject { StudentId = studentId, SubjectId = subjectId, IsActive = true, Term = term });
                 changed++;
             }
 

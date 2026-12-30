@@ -122,7 +122,8 @@
                                     </form>
 
                                     <form method="post" asp-action="Delete" style="display:inline;"
-                                          onsubmit="return confirm('Delete @user.FullName? Their teacher record will be removed too.');">
+                                          data-confirm-name="@user.FullName"
+                                          onsubmit="return confirmDeleteUser(this);">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#f3c6c0;">
@@ -148,6 +149,13 @@
             var show = f.type === 'password';
             f.type = show ? 'text' : 'password';
             btn.textContent = show ? 'Hide' : 'Show';
+        }
+        // The name comes from a data attribute (HTML-encoded by Razor), never spliced
+        // into JavaScript — so apostrophes like O'Brien can't break the prompt and
+        // no name can inject code.
+        function confirmDeleteUser(form) {
+            var name = form.getAttribute('data-confirm-name') || 'this user';
+            return confirm('Delete ' + name + '? Their teacher record will be removed too.');
         }
         function confirmReset(form) {
             var pw = form.querySelector('input[name="newPassword"]');

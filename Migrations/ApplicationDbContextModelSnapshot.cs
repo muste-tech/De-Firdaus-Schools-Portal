@@ -904,11 +904,15 @@ namespace DeFirdausPortal.Migrations
                     b.Property<int>("SubjectId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SubjectId");
 
-                    b.HasIndex("StudentId", "SubjectId")
+                    b.HasIndex("StudentId", "SubjectId", "Term")
                         .IsUnique();
 
                     b.ToTable("StudentSubjects");

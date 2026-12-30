@@ -113,8 +113,10 @@ namespace DeFirdausPortal.Data
                 .IsUnique();
 
             // ---- Which subjects each student offers --------------------------
+            // One offer row per (student, subject, term): the "" default row plus one
+            // row per term that has been saved separately.
             builder.Entity<StudentSubject>()
-                .HasIndex(ss => new { ss.StudentId, ss.SubjectId })
+                .HasIndex(ss => new { ss.StudentId, ss.SubjectId, ss.Term })
                 .IsUnique();
 
             builder.Entity<StudentSubject>()

@@ -100,15 +100,21 @@ namespace DeFirdausPortal.Models
             AutoProprietorBandTexts.Any(t => string.Equals(t, stored.Trim(), StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
-        /// The teacher remark to store on save: freshly typed words win; otherwise a
-        /// previously typed custom remark is kept; otherwise (blank, or an old automatic
-        /// text) the automatic remark for the CURRENT average is stored, so changing
-        /// scores and re-saving always refreshes an automatic remark.
+        /// The teacher remark to store on save. The entry form posts the box contents
+        /// verbatim, so <paramref name="typed"/> is what the teacher sees — including
+        /// when they deliberately cleared a previously typed remark (then the box
+        /// posts blank and the automatic remark comes back, exactly as the page
+        /// promises). A previously typed custom remark is only kept in the one case
+        /// the box was never shown to them: legacy saves where the field is absent.
         /// </summary>
-        public static string ResolveTeacherRemark(string? typed, string? stored, decimal average, string? firstName)
+        /// <param name="typed">What was posted in the remark box (null = field absent).</param>
+        /// <param name="stored">The remark currently stored on the card.</param>
+        /// <param name="posted">True when the form actually posted the box (always true
+        /// from the web entry screen). When true, blank means "back to automatic".</param>
+        public static string ResolveTeacherRemark(string? typed, string? stored, decimal average, string? firstName, bool posted = true)
         {
             if (!string.IsNullOrWhiteSpace(typed)) return typed.Trim();
-            if (!string.IsNullOrWhiteSpace(stored) && !IsAutomaticTeacherRemark(stored, firstName))
+            if (!posted && !string.IsNullOrWhiteSpace(stored) && !IsAutomaticTeacherRemark(stored, firstName))
                 return stored.Trim();
             return AutoTeacherRemark(average, firstName);
         }
@@ -119,11 +125,13 @@ namespace DeFirdausPortal.Models
         /// then a previously typed custom remark, then the automatic remark for the
         /// CURRENT average.
         /// </summary>
-        public static string ResolveProprietorRemark(string? typed, string? stored, decimal average, bool preserveStored)
+        public static string ResolveProprietorRemark(string? typed, string? stored, decimal average, bool preserveStored, bool posted = true)
         {
             if (preserveStored && !string.IsNullOrWhiteSpace(stored)) return stored.Trim();
             if (!string.IsNullOrWhiteSpace(typed)) return typed.Trim();
-            if (!string.IsNullOrWhiteSpace(stored) && !IsAutomaticProprietorRemark(stored))
+            // A blanked box returns to automatic (posted == true). When the field was
+            // never shown/posted (legacy), a previously typed custom remark is kept.
+            if (!posted && !string.IsNullOrWhiteSpace(stored) && !IsAutomaticProprietorRemark(stored))
                 return stored.Trim();
             return AutoProprietorRemark(average);
         }

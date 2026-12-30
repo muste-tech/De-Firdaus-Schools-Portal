@@ -24,7 +24,7 @@ namespace DeFirdausPortal.Helpers
             // finished card (active offers), plus any subject already scored this term
             // so a historical score is never stranded. Everything else — the rest of
             // the class curriculum the teacher unticked — stays off the card.
-            var subjects = await SubjectCatalog.ForStudentAsync(db, student);
+            var subjects = await SubjectCatalog.ForStudentAsync(db, student, term);
             var scoredThisTerm = myResults
                 .Where(r => r.Term == term)
                 .Select(r => r.Subject)
@@ -73,11 +73,18 @@ namespace DeFirdausPortal.Helpers
             // position and (on a 3rd-term card) for the per-subject positions. Ranking uses
             // each classmate's OWN chosen subjects (the same rule as the printed card), so
             // an unticked subject can never inflate anyone's total.
-            var classmateOffers = await db.StudentSubjects
+            var classmateOfferRows = await db.StudentSubjects
                 .Include(ss => ss.Subject)
                 .Where(ss => classmateIds.Contains(ss.StudentId))
-                .Select(ss => new { ss.StudentId, ss.IsActive, Subject = ss.Subject != null ? ss.Subject.Name : "" })
                 .ToListAsync();
+
+            // Each classmate's effective offers for THIS term (term rows win, else default).
+            var classmateOffers = classmates
+                .SelectMany(c => SubjectCatalog.EffectiveRows(
+                        classmateOfferRows.Where(o => o.StudentId == c.Id), term)
+                    .Where(o => o.IsActive)
+                    .Select(o => new { o.StudentId, IsActive = o.IsActive, Subject = o.Subject?.Name ?? "" }))
+                .ToList();
 
             var classmateRows = new Dictionary<int, List<SubjectScore>>();
             foreach (var c in classmates)

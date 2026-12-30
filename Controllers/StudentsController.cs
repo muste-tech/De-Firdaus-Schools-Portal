@@ -181,6 +181,10 @@ namespace DeFirdausPortal.Controllers
             var previousClass = student.ClassName;
             var previousArm   = student.Arm;
 
+            // Note: the tracked entity is mutated below, but it is NOT flushed to the
+            // database until after the photo check — a rejected photo leaves the
+            // stored record untouched (the form is re-shown with the typed values).
+
             student.FirstName = model.FirstName.Trim();
             student.MiddleName = (model.MiddleName ?? "").Trim();
             student.LastName = model.LastName.Trim();
@@ -196,16 +200,9 @@ namespace DeFirdausPortal.Controllers
             student.ParentName = model.ParentName.Trim();
             student.ParentPhone = (model.ParentPhone ?? "").Trim();
 
-            // Keep the linked login in step with the profile, so the student isn't
-            // shown under a different name in the Users list from their class list.
-            var user = await _userManager.FindByIdAsync(student.UserId);
-            if (user != null)
-            {
-                user.FullName = FullName(model).Trim();
-                if (!string.IsNullOrWhiteSpace(model.PhoneNumber)) user.PhoneNumber = model.PhoneNumber.Trim();
-                await _userManager.UpdateAsync(user);
-            }
-
+            // Validate the photo BEFORE writing anything: if it is rejected, NOTHING
+            // is saved — no half-applied class change with the old class's subjects
+            // left behind, and no login name/phone update either.
             var (photoError, storedPhoto) = await SavePhotoAsync(photo);
             if (photoError != null)
             {
@@ -214,6 +211,45 @@ namespace DeFirdausPortal.Controllers
                 return View("Form", model);
             }
             if (storedPhoto != null) student.PhotoPath = $"/uploads/students/{storedPhoto}";
+
+            // Keep the linked login in step with the profile, so the student isn't
+            // shown under a different name in the Users list from their class list.
+            var user = await _userManager.FindByIdAsync(student.UserId);
+            if (user != null)
+            {
+                user.FullName = FullName(model).Trim();
+
+                // Login email: apply a changed email properly (Email, UserName and
+                // Normalized* via SetEmailAsync, which also re-stamps the security
+                // token so the old login stops working). Blank in the form = keep.
+                var wantedEmail = (model.Email ?? "").Trim().ToLowerInvariant();
+                if (!string.IsNullOrWhiteSpace(wantedEmail) &&
+                    !string.Equals(wantedEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var clash = await _userManager.FindByEmailAsync(wantedEmail);
+                    if (clash != null && clash.Id != user.Id)
+                    {
+                        TempData["Error"] = $"“{wantedEmail}” is already used by another account — the email was left unchanged.";
+                    }
+                    else
+                    {
+                        var setResult = await _userManager.SetEmailAsync(user, wantedEmail);
+                        if (setResult.Succeeded)
+                        {
+                            user.UserName = wantedEmail;
+                            await _userManager.UpdateAsync(user);
+                        }
+                        else
+                        {
+                            TempData["Error"] = "Student saved, but the login email was not changed: " +
+                                                string.Join(", ", setResult.Errors.Select(e => e.Description));
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(model.PhoneNumber)) user.PhoneNumber = model.PhoneNumber.Trim();
+                await _userManager.UpdateAsync(user);
+            }
 
             await _db.SaveChangesAsync();
 

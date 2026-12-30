@@ -155,6 +155,7 @@ namespace DeFirdausPortal.Controllers
             var user = await _userManager.GetUserAsync(User);
             var saved = 0;
             var markedIds = new List<int>();
+            var movedFrom = new List<(int StudentId, string ClassName, string Term, string Session)>();
 
             foreach (var student in students)
             {
@@ -168,6 +169,14 @@ namespace DeFirdausPortal.Controllers
                 if (existing != null)
                 {
                     // Update in place so correcting a mistake never duplicates the row.
+                    // Remember where the day used to belong: if the teacher moved it to
+                    // another term/session, the OLD term's card must be recounted too.
+                    if (!string.Equals(existing.Term, term, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(existing.Session, session, StringComparison.OrdinalIgnoreCase))
+                    {
+                        movedFrom.Add((student.Id, existing.ClassName, existing.Term, existing.Session));
+                    }
+
                     existing.Status    = raw;
                     existing.ClassName = className;
                     existing.WeekStart = AttendanceService.WeekStartFor(date);
@@ -210,6 +219,14 @@ namespace DeFirdausPortal.Controllers
             {
                 await AttendanceService.SyncToReportCardAsync(
                     _db, studentId, className, term, session);
+            }
+
+            // Days moved between terms/sessions: recount the term they left as well,
+            // so its card stops counting a day that now belongs elsewhere.
+            foreach (var (sid, cls, oldTerm, oldSession) in movedFrom.Distinct())
+            {
+                await AttendanceService.SyncToReportCardAsync(
+                    _db, sid, cls, oldTerm, oldSession);
             }
 
             TempData["Success"] = $"Attendance saved for {saved} student{(saved == 1 ? "" : "s")} in {className}.";
@@ -361,7 +378,9 @@ namespace DeFirdausPortal.Controllers
             // is NOT force-ticked: unticking it (and blanking its row) on save removes
             // the wrongly-entered score — see SaveReportCard.
             var fullCurriculum = await SubjectCatalog.FullCurriculumForAsync(_db, student);
-            var currentlyOffered = await SubjectCatalog.ForStudentAsync(_db, student);
+            // Tick exactly what THIS term's card offers (per-term rows; enrolment
+            // default until this term has been saved once).
+            var currentlyOffered = await SubjectCatalog.ForStudentAsync(_db, student, selectedTerm);
             var offeredNames = new HashSet<string>(
                 currentlyOffered.Select(s => s.Name), StringComparer.OrdinalIgnoreCase);
 
@@ -430,6 +449,14 @@ namespace DeFirdausPortal.Controllers
             if (!Terms.All.Contains(term))
             { TempData["Error"] = "Invalid term."; return RedirectToAction("EnterReportCard", new { studentId }); }
 
+            // Days present can never exceed days opened — otherwise the printed card
+            // shows negative days absent. (Only checked when no register exists;
+            // with a register the figures come from the daily rows instead.)
+            var hasRegister = await _db.Attendances.AnyAsync(a =>
+                a.StudentId == studentId && a.Term == term && a.Session == session);
+            if (!hasRegister && daysPresent > daysSchoolOpened)
+            { TempData["Error"] = "Days present cannot be more than days the school opened."; return RedirectToAction("EnterReportCard", new { studentId, term, session }); }
+
             // Locked-sheet guard: once the teacher (or proprietor) has signed, or the
             // card is published, nothing on the sheet may change. This is what makes
             // the signatures meaningful — a signed sheet is the sheet that was checked.
@@ -461,7 +488,7 @@ namespace DeFirdausPortal.Controllers
 
             // Persist the choice (inactive rows keep their history), unless the sheet
             // is locked — locked sheets were already rejected above.
-            await SubjectCatalog.SetOfferedSubjectsAsync(_db, studentId, student.ClassName, effectiveOffered);
+            await SubjectCatalog.SetOfferedSubjectsAsync(_db, studentId, student.ClassName, term, effectiveOffered);
 
             // Unticked subjects are not posted back with score fields, so their rows
             // never reach the loop below. Remove any score stored this term for a
@@ -585,8 +612,9 @@ namespace DeFirdausPortal.Controllers
             else
             {
                 // No register for this term yet — fall back to what the teacher typed.
+                // Present is clamped to opened so the card can never show negative absent days.
                 card.DaysSchoolOpened = Math.Max(0, daysSchoolOpened);
-                card.DaysPresent      = Math.Clamp(daysPresent, 0, Math.Max(daysSchoolOpened, daysPresent));
+                card.DaysPresent      = Math.Clamp(daysPresent, 0, card.DaysSchoolOpened);
                 card.DaysLate         = 0;
             }
 
@@ -650,7 +678,14 @@ namespace DeFirdausPortal.Controllers
             { TempData["Error"] = "That report card is not in one of your classes."; return RedirectToAction("ReportCards"); }
 
             if (card.IsPublished)
-            { TempData["Error"] = "Unpublish the card before changing its signature."; return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session }); }
+            { TempData["Error"] = "This card is published and locked. Unpublishing alone does not unlock it — ask the Proprietor to reopen it (Proprietor → Report Cards) before changing anything."; return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session }); }
+
+            // An empty sheet (no scores at all this term) must never be signed: there
+            // is nothing attested, and it would publish as a blank report card.
+            var hasScores = await _db.Results.AnyAsync(r =>
+                r.StudentId == card.StudentId && r.Term == card.Term && r.Session == card.Session);
+            if (!hasScores)
+            { TempData["Error"] = "Enter at least one score before signing this sheet — an empty report card cannot be signed."; return RedirectToAction("EnterReportCard", new { studentId = card.StudentId, term = card.Term, session = card.Session }); }
 
             var me = await _userManager.GetUserAsync(User);
             card.TeacherSignature = string.IsNullOrWhiteSpace(me?.FullName) ? "Class Teacher" : me!.FullName;

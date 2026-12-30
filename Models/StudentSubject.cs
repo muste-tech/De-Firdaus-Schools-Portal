@@ -14,6 +14,14 @@ namespace DeFirdausPortal.Models
         /// <summary>False when the student has dropped the subject; dropped rows keep their history.</summary>
         public bool   IsActive  { get; set; } = true;
 
+        /// <summary>
+        /// Which term this offer choice belongs to ("1st Term" etc.). Empty means the
+        /// enrolment default, which applies to every term until the teacher saves a
+        /// specific term's card — from then on that term has its own rows, so unticking
+        /// a subject in 2nd Term can never change (or delete scores from) 1st Term.
+        /// </summary>
+        public string Term      { get; set; } = string.Empty;
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public Student? Student { get; set; }

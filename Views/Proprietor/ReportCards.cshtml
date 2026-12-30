@@ -146,7 +146,7 @@
                             </td>
                             <td style="white-space:nowrap;">
                                 <a href="/Proprietor/ViewReportCard?id=@card.Id" class="btn btn-outline btn-sm">View</a>
-                                @if (card.IsTeacherSigned && !card.IsProprietorSigned)
+                                @if (card.IsTeacherSigned && !card.IsProprietorSigned && User.IsInRole("Proprietor"))
                                 {
                                     <form method="post" asp-action="SignReportCard" style="display:inline; margin:0">
                                         @Html.AntiForgeryToken()

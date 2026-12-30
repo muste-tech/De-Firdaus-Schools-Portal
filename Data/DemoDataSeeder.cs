@@ -310,9 +310,11 @@ namespace DeFirdausPortal.Data
             foreach (var student in students)
                 await SubjectCatalog.EnrolStudentAsync(db, student.Id, student.ClassName);
 
+            // Enrolment-default rows only (Term == "") — per-term rows created later
+            // by a teacher must not duplicate subjects when seeding demo scores.
             var offered = await db.StudentSubjects
                 .Include(ss => ss.Subject)
-                .Where(ss => studentIds.Contains(ss.StudentId))
+                .Where(ss => studentIds.Contains(ss.StudentId) && ss.Term == "")
                 .ToListAsync();
 
             // Which terms already have scores, so re-running never duplicates them.

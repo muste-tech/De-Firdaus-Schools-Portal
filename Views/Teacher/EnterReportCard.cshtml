@@ -48,8 +48,8 @@
         <div class="locked-banner" role="status">
             <strong>This sheet is locked.</strong>
             @(card.IsPublished
-                ? "It has been published. Unpublish it to make changes — the signatures will be kept."
-                : "It has been signed. Unpublishing/re-signing is not possible here; the signed figures cannot be changed. Ask the proprietor to review if this sheet is wrong.")
+                ? "It has been published and locked. Unpublishing alone does not unlock it — ask the Proprietor to reopen it (Proprietor → Report Cards) if something needs correcting."
+                : "It has been signed and locked. Ask the Proprietor to reopen it (Proprietor → Report Cards) if something needs correcting.")
             The fields below are read-only.
         </div>
     }

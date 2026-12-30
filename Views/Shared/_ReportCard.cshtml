@@ -4,7 +4,7 @@
 @{
     var r = Model;
     var assessment = r.Assessment;
-    var attendanceRate = r.DaysOpened > 0 ? ((r.DaysPresent + r.DaysLate) * 100.0 / r.DaysOpened) : 0;
+    var attendanceRate = r.DaysOpened > 0 ? Math.Min(100.0, (r.DaysPresent + r.DaysLate) * 100.0 / r.DaysOpened) : 0;
     var affective = new (string Label, int Rating)[]
     {
         ("Punctuality", assessment.Punctuality), ("Neatness", assessment.Neatness),
@@ -55,7 +55,7 @@
         </tr>
         <tr>
             <td><strong>Days Late:</strong> @(r.DaysOpened > 0 ? assessment.DaysLate.ToString() : "—")</td>
-            <td><strong>Days Absent:</strong> @(r.DaysOpened > 0 ? (r.DaysOpened - r.DaysPresent - r.DaysLate).ToString() : "—")</td>
+            <td><strong>Days Absent:</strong> @(r.DaysOpened > 0 ? Math.Max(0, r.DaysOpened - r.DaysPresent - r.DaysLate).ToString() : "—")</td>
         </tr>
     </table>
 

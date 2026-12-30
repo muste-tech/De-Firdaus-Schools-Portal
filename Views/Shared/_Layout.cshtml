@@ -1,6 +1,11 @@
 @* App shell: white sidebar + wine accents. Styling lives in
    wwwroot/css/portal.css (single design system) — keep inline styles out. *@
 @{
+    // The public home carries its own full-page markup and must never show the
+    // signed-in portal shell (sidebar, topbar, logout buttons) to visitors.
+    var isPublicHome = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase)
+                       && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase)
+                       && User.Identity?.IsAuthenticated != true;
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act  = ViewContext.RouteData.Values["action"]?.ToString();
     string RoleLabel()
@@ -29,6 +34,15 @@
     <link rel="stylesheet" href="~/css/reportcard.css" asp-append-version="true" />
 </head>
 <body>
+@if (isPublicHome)
+{
+    @* Public visitors get the bare page (the home view is a complete document). *@
+    @RenderBody()
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}
+else
+{
 <div class="portal-wrap">
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
@@ -166,5 +180,6 @@
 
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
+}
 </body>
 </html>
